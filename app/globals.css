@@ -1,0 +1,79 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-heading: var(--font-sans);
+    --font-sans: var(--font-sans);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+    --background: #f5f7f5;
+    --foreground: #14211b;
+    --card: #ffffff;
+    --card-foreground: #14211b;
+    --popover: #ffffff;
+    --popover-foreground: #14211b;
+    --primary: #0f6646;
+    --primary-foreground: #ffffff;
+    --secondary: #e6f1eb;
+    --secondary-foreground: #0d4f37;
+    --muted: #edf1ee;
+    --muted-foreground: #55645b;
+    --accent: #e6f1eb;
+    --accent-foreground: #0d4f37;
+    --destructive: #b3261e;
+    --border: #e0e6e2;
+    --input: #93a39a;
+    --ring: #0f6646;
+    --radius: 0.75rem;
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html { @apply font-sans; color-scheme: light; -webkit-text-size-adjust: 100%; }
+  body { @apply bg-background text-foreground text-base; }
+  button:not(:disabled), summary { cursor: pointer; }
+  a:focus-visible, summary:focus-visible { @apply outline-2 outline-offset-2 outline-ring rounded-md; }
+}
+
+@layer components {
+  .chart text { font-size: 13px; fill: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+  .chart .end { font-size: 17px; font-weight: 700; fill: var(--foreground); }
+  .chart .grid-line { stroke: #e6ebe8; }
+  .chart .band { fill: var(--primary); opacity: .11; }
+  .chart .line { fill: none; stroke: var(--primary); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .chart .dot { fill: var(--primary); stroke: var(--card); stroke-width: 2; }
+  .chart .cross { stroke: var(--muted-foreground); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition: none !important; animation: none !important; }
+}

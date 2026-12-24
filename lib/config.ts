@@ -1,0 +1,9 @@
+export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+export const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
+/** Without Supabase keys the site runs on a local database filled with sample prices. */
+export const isDemo = !SUPABASE_URL || !SUPABASE_KEY;
+/** Cloudflare Turnstile. Without it no CAPTCHA runs, so set it before turning CAPTCHA on in Supabase. */
+export const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
+/** The admin signs in beside the anonymous account, so the two never replace each other. */
+export const ADMIN_COOKIE = "bazar-admin";
+export const DISTRICT_COOKIE = "bazar_district";

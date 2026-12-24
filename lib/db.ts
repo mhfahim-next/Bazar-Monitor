@@ -1,0 +1,146 @@
+import "server-only";
+import { cache } from "react";
+import { cookies } from "next/headers";
+import { connection } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+import { createServerClient } from "@supabase/ssr";
+import { ADMIN_COOKIE, DISTRICT_COOKIE, SUPABASE_KEY, SUPABASE_URL, isDemo } from "./config";
+import type {
+  AdminProduct, AdminReport, AdminRequest, District, DistrictPrice, HistoryDay, MarketPrice, MyReport, NewProduct, OfficialPrice,
+  Overview, PriceInput, Product, RecentReport,
+} from "./types";
+
+type Args = Record<string, unknown>;
+
+// Loaded on demand so the local database never ends up in a build that uses Supabase.
+const localRpc = async (fn: string, args: Args, user: string | null) =>
+  (await import("./local-db")).localRpc(fn, args, user);
+
+async function publicRpc<T>(fn: string, args: Args = {}): Promise<T[]> {
+  await connection();
+  if (isDemo) return (await localRpc(fn, args, null)) as T[];
+  const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
+  const { data, error } = await supabase.rpc(fn, args);
+  // PGRST202: the function is not there yet, so 20261225000001_community.sql has not run. The rest of the page still works.
+  if (error?.code === "PGRST202") return [];
+  if (error) throw new Error(`${fn}: ${error.message}`);
+  return data as T[];
+}
+
+const DEVICE_COOKIE = "bazar_device";
+
+/** Runs a function as the person making the request. Call from server actions only. */
+async function userRpc(fn: string, args: Args, createDevice = false): Promise<unknown> {
+  const jar = await cookies();
+  if (isDemo) {
+    let device = jar.get(DEVICE_COOKIE)?.value;
+    if (!device && createDevice) {
+      device = crypto.randomUUID();
+      jar.set(DEVICE_COOKIE, device, { httpOnly: true, sameSite: "lax", maxAge: 31536000, path: "/" });
+    }
+    if (!device) return null;
+    return localRpc(fn, args, device);
+  }
+  return sessionRpc(fn, args);
+}
+
+/** Null when nobody is signed in. `cookie` picks which of the two sessions to use. */
+async function sessionRpc(fn: string, args: Args, cookie?: string): Promise<unknown> {
+  const jar = await cookies();
+  const supabase = createServerClient(SUPABASE_URL, SUPABASE_KEY, {
+    ...(cookie && { cookieOptions: { name: cookie } }),
+    cookies: {
+      getAll: () => jar.getAll(),
+      setAll: (all) => all.forEach(({ name, value, options }) => jar.set(name, value, options)),
+    },
+  });
+  const { data } = await supabase.auth.getClaims();
+  if (!data) return null;
+  const result = await supabase.rpc(fn, args);
+  if (result.error) throw new Error(result.error.message);
+  return result.data;
+}
+
+// Set up by supabase/local/demo_data.sql. Never reachable in a real build.
+const LOCAL_ADMIN = "00000000-0000-4000-8000-000000000001";
+
+/** Runs a function as the signed-in admin. The database itself checks that the account is one. */
+async function adminRpc(fn: string, args: Args = {}): Promise<unknown> {
+  if (isDemo && process.env.NODE_ENV === "production") throw new Error("NOT_ADMIN");
+  const data = isDemo ? await localRpc(fn, args, LOCAL_ADMIN) : await sessionRpc(fn, args, ADMIN_COOKIE);
+  if (data === null) throw new Error("NOT_ADMIN");
+  return data;
+}
+
+export const listDistricts = cache(() => publicRpc<District>("list_districts"));
+export const listProducts = cache(async () =>
+  (await publicRpc<Product & { other_units?: string[] }>("list_products"))
+    .map(({ other_units, ...p }): Product => ({ ...p, units: [p.unit_bn, ...(other_units ?? [])], picture: p.picture ?? p.id })));
+
+// Before 20261224000003_units.sql has run, rows carry no unit: they are in the product's usual one.
+async function withUnit<T extends { product_id: string; unit_bn: string }>(rows: T[]): Promise<T[]> {
+  if (rows.every((r) => r.unit_bn)) return rows;
+  const usual = new Map((await listProducts()).map((p) => [p.id, p.unit_bn]));
+  return rows.map((r) => ({ ...r, unit_bn: r.unit_bn ?? usual.get(r.product_id) ?? "" }));
+}
+/** The usual unit is the database's default, so only another one is sent. */
+const unitArg = async (product: string, unit: string) =>
+  (await listProducts()).find((p) => p.id === product)?.unit_bn === unit ? {} : { p_unit: unit };
+
+export const priceOverview = cache(async (district: string | null, days = 7) =>
+  withUnit(await publicRpc<Overview>("price_overview", { p_district: district, p_days: days })));
+export const districtPrices = async (product: string, unit: string, days = 7) =>
+  publicRpc<DistrictPrice>("district_prices", { p_product: product, p_days: days, ...(await unitArg(product, unit)) });
+export const priceHistory = async (product: string, unit: string, district: string | null, days: number) =>
+  publicRpc<HistoryDay>("price_history", {
+    p_product: product, p_district: district, p_days: days, ...(await unitArg(product, unit)),
+  });
+export const recentReports = async (product: string | null, district: string | null, limit = 10) =>
+  withUnit(await publicRpc<RecentReport>("recent_reports", { p_product: product, p_district: district, p_limit: limit }));
+
+export const marketPrices = async (product: string, unit: string, district: string, days = 30) =>
+  publicRpc<MarketPrice>("market_prices", { p_product: product, p_district: district, p_days: days, p_unit: unit });
+export const listMarkets = async (district: string) =>
+  (await publicRpc<{ market_name: string }>("list_markets", { p_district: district })).map((m) => m.market_name);
+export const officialLatest = (product: string | null = null) =>
+  publicRpc<OfficialPrice>("official_latest", { p_product: product });
+
+export const submitPrice = async (p: PriceInput) => {
+  const ok = await userRpc("submit_price", {
+    p_product: p.product, p_district: p.district, p_quantity: p.quantity, p_total: p.total,
+    p_bought_on: p.boughtOn, p_market: p.market, ...(await unitArg(p.product, p.unit)),
+  }, true);
+  if (ok === null) throw new Error("NOT_SIGNED_IN");
+};
+export const myReports = async () => withUnit(((await userRpc("my_reports", {})) ?? []) as MyReport[]);
+export const deleteMyReport = (id: number) => userRpc("delete_my_report", { p_id: id });
+export const flagReport = async (id: number) => {
+  if (await userRpc("flag_report", { p_id: id }, true) === null) throw new Error("NOT_SIGNED_IN");
+};
+export const requestProduct = async (name: string) => {
+  if (await userRpc("request_product", { p_name: name }, true) === null) throw new Error("NOT_SIGNED_IN");
+};
+
+export const adminReports = async (kind: string) => (await adminRpc("admin_reports", { p_kind: kind })) as AdminReport[];
+export const adminReview = (id: number, hide: boolean) => adminRpc("admin_review", { p_id: id, p_hide: hide });
+export const adminRequests = async () => (await adminRpc("admin_requests")) as AdminRequest[];
+export const adminCloseRequest = (key: string) => adminRpc("admin_close_request", { p_key: key });
+export const adminProducts = async () => (await adminRpc("admin_products")) as AdminProduct[];
+export const adminAddProduct = (p: NewProduct) => adminRpc("admin_add_product", {
+  p_id: p.id, p_name_bn: p.nameBn, p_name_en: p.nameEn, p_category: p.category, p_unit: p.unit, p_typical: p.typical,
+  p_picture: p.picture, p_other_unit: p.otherUnit, p_other_typical: p.otherTypical,
+});
+export const adminSetTypical = (id: string, unit: string, typical: number) =>
+  adminRpc("admin_set_typical", { p_id: id, p_unit: unit, p_typical: typical });
+export const adminSetActive = (id: string, active: boolean) => adminRpc("admin_set_active", { p_id: id, p_active: active });
+export const adminSaveOfficial = (o: OfficialPrice) => adminRpc("admin_save_official", {
+  p_product: o.product_id, p_unit: o.unit_bn, p_day: o.on_date, p_low: o.low, p_high: o.high,
+});
+export const adminDeleteOfficial = (o: OfficialPrice) =>
+  adminRpc("admin_delete_official", { p_product: o.product_id, p_unit: o.unit_bn, p_day: o.on_date });
+
+/** The district from the URL, else the one picked last time, else the whole country. */
+export async function currentDistrict(param: string | string[] | undefined): Promise<District | null> {
+  const wanted = typeof param === "string" ? param : (await cookies()).get(DISTRICT_COOKIE)?.value;
+  return (await listDistricts()).find((d) => d.id === wanted) ?? null;
+}

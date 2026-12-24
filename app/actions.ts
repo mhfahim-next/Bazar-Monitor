@@ -1,0 +1,57 @@
+"use server";
+
+import { deleteMyReport, flagReport, listMarkets, myReports, requestProduct, submitPrice } from "@/lib/db";
+import type { MyReport, PriceInput } from "@/lib/types";
+
+const MESSAGES: Record<string, string> = {
+  NOT_SIGNED_IN: "সংযোগ করা যায়নি। পেজটা রিফ্রেশ করে আবার চেষ্টা করুন।",
+  UNKNOWN_PRODUCT: "পণ্যটা তালিকায় নেই। অন্য একটা বেছে নিন।",
+  UNKNOWN_UNIT: "এই পণ্য এই হিসাবে নেওয়া হয় না। অন্য হিসাব বেছে নিন।",
+  UNKNOWN_DISTRICT: "জেলা বেছে নিন।",
+  BAD_NUMBER: "পরিমাণ আর দাম সংখ্যায় লিখুন।",
+  PRICE_OUT_OF_RANGE: "এই পণ্যের জন্য দামটা অস্বাভাবিক। কী হিসাবে কিনেছেন, পরিমাণ আর মোট দাম আরেকবার দেখুন।",
+  BAD_DATE: "গত ৩০ দিনের মধ্যের তারিখ দিন।",
+  BAD_MARKET: "বাজারের নামে ফোন নম্বর বা লিংক দেওয়া যাবে না।",
+  DAILY_LIMIT: "আজকের মতো ৬০টা দাম দেওয়া হয়ে গেছে। কাল আবার দিন।",
+  PRODUCT_LIMIT: "এই দিনের জন্য এই পণ্যের দাম আপনি ৩ বার দিয়েছেন।",
+  OWN_REPORT: "এই দামটা আপনারই দেওয়া। “আমার দাম” পাতা থেকে মুছে দিন।",
+  FLAG_LIMIT: "আজকের মতো ২০টা দাম জানানো হয়ে গেছে। কাল আবার জানান।",
+  BAD_NAME: "শুধু পণ্যের নাম লিখুন, ২ থেকে ৬০ অক্ষরে। ফোন নম্বর বা লিংক দেওয়া যাবে না।",
+  REQUEST_LIMIT: "আজকের মতো ৫টা পণ্যের নাম পাঠানো হয়ে গেছে। কাল আবার পাঠান।",
+};
+
+type Result = { error?: string };
+
+async function attempt(work: () => Promise<unknown>, otherwise: string): Promise<Result> {
+  try {
+    await work();
+    return {};
+  } catch (e) {
+    const code = Object.keys(MESSAGES).find((k) => (e as Error).message.includes(k));
+    if (!code) console.error(otherwise, e);
+    return { error: code ? MESSAGES[code] : otherwise };
+  }
+}
+
+export async function submitPriceAction(input: PriceInput): Promise<Result> {
+  return attempt(() => submitPrice(input), "দাম জমা হয়নি। একটু পরে আবার চেষ্টা করুন।");
+}
+export async function flagReportAction(id: number): Promise<Result> {
+  return attempt(() => flagReport(id), "জানানো যায়নি। একটু পরে আবার চেষ্টা করুন।");
+}
+export async function requestProductAction(name: string): Promise<Result> {
+  return attempt(() => requestProduct(name), "নামটা পাঠানো যায়নি। একটু পরে আবার চেষ্টা করুন।");
+}
+
+/** Market names others in this district have used, offered while typing. */
+export async function marketsAction(district: string): Promise<string[]> {
+  return listMarkets(district);
+}
+
+export async function myReportsAction(): Promise<MyReport[]> {
+  return myReports();
+}
+
+export async function deleteReportAction(id: number) {
+  await deleteMyReport(id);
+}
