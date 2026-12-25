@@ -62,7 +62,7 @@ export type NewProduct = {
 
 type Today = { visitors: number; views: number; reports: number; senders: number };
 /** What waits for the admin, and today next to yesterday up to the same time. */
-export type AdminOverview = { flagged: number; suspect: number; messages: number; requests: number; today: Today; yesterday: Today };
+export type AdminOverview = { flagged: number; suspect: number; messages: number; requests: number; volunteers?: number; today: Today; yesterday: Today };
 export type TrafficDay = { day: string; visitors: number; views: number; reports: number };
 export type TrafficRow = { name: string; visitors: number; views: number };
 export type TrafficKind = "paths" | "sources" | "devices" | "browsers" | "systems" | "countries" | "divisions" | "cities" | "chosen";
@@ -79,4 +79,17 @@ export type AdminOrigin = MyReport & {
   usual: number | null; hidden: boolean; sent_at: string; sender: string | null; sender_reports: number;
   country: string | null; region_bn: string | null; city: string | null;
   device: string | null; browser: string | null; os: string | null; signs: Sign[]; score: number;
+};
+
+export type VolunteerStatus = "waiting" | "active" | "stopped";
+/** `others`: how many more volunteers write down this market. */
+export type VolunteerMarket = { id: number; district_id: string; name: string; others: number; today: number; last_on: string | null };
+export type Volunteer = { name: string; district_id: string; status: VolunteerStatus; markets: VolunteerMarket[] };
+export type NewVolunteer = { name: string; contact: string; district: string };
+/** One line of a market's sheet. Without a total, the price written before is taken away. */
+export type SheetRow = { product: string; unit: string; quantity: number; total: number | null };
+export type Sheet = { mine: (SheetRow & { total: number })[]; last: { product: string; unit: string; price: number; day: string }[] };
+export type AdminVolunteer = {
+  user_id: string; name: string; contact: string; district_id: string; status: VolunteerStatus; joined_on: string;
+  markets: { name: string; district_id: string }[]; week: number; total: number; hidden: number; last_on: string | null;
 };

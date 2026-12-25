@@ -2,7 +2,7 @@
 
 import { Dialog as Drawer } from "@base-ui/react/dialog";
 import {
-  ArrowUpRightIcon, ChartLineIcon, InboxIcon, LandmarkIcon, LayoutDashboardIcon, ListPlusIcon, LogOutIcon, MenuIcon, PackageIcon, ShieldAlertIcon, TagsIcon, XIcon,
+  ArrowUpRightIcon, ChartLineIcon, InboxIcon, LandmarkIcon, LayoutDashboardIcon, ListPlusIcon, LogOutIcon, MenuIcon, PackageIcon, ShieldAlertIcon, TagsIcon, UsersIcon, XIcon,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -12,14 +12,14 @@ import { overviewAction, reportsAction } from "@/app/admin/actions";
 import icon from "@/app/icon.svg";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/velora/theme-toggle";
-import { adminSignOut } from "@/lib/admin-session";
-import { isDemo } from "@/lib/config";
+import { signOut } from "@/lib/account";
+import { ADMIN_COOKIE, isDemo } from "@/lib/config";
 import { num } from "@/lib/format";
 import type { AdminOverview } from "@/lib/types";
 import { AdminContext, type AdminShared } from "./admin-context";
 import { SignIn } from "./sign-in";
 
-type Waiting = "flagged" | "suspect" | "messages" | "requests";
+type Waiting = "flagged" | "suspect" | "messages" | "requests" | "volunteers";
 const MENU: { title: string; links: { href: string; label: string; icon: typeof TagsIcon; count?: Waiting }[] }[] = [
   { title: "এক নজরে", links: [
     { href: "/admin", label: "ড্যাশবোর্ড", icon: LayoutDashboardIcon },
@@ -30,6 +30,7 @@ const MENU: { title: string; links: { href: string; label: string; icon: typeof 
     { href: "/admin/reports", label: "দাম যাচাই", icon: TagsIcon, count: "flagged" },
   ] },
   { title: "মানুষের কথা", links: [
+    { href: "/admin/volunteers", label: "ভলান্টিয়ার", icon: UsersIcon, count: "volunteers" },
     { href: "/admin/messages", label: "বার্তা", icon: InboxIcon, count: "messages" },
     { href: "/admin/requests", label: "পণ্যের অনুরোধ", icon: ListPlusIcon, count: "requests" },
   ] },
@@ -77,7 +78,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     </main>
   );
 
-  const menu = <Menu overview={overview} onPick={() => setOpen(false)} onSignOut={() => adminSignOut().then(lost)} />;
+  const menu = <Menu overview={overview} onPick={() => setOpen(false)} onSignOut={() => signOut(ADMIN_COOKIE).then(lost)} />;
   return (
     <AdminContext value={shared}>
       <div className="flex-1 bg-muted/50 lg:grid lg:grid-cols-[16.5rem_minmax(0,1fr)]">

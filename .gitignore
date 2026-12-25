@@ -54,3 +54,6 @@ next-env.d.ts
 /tests
 /docs/guide.bn.md
 /.claude
+
+# the Android app, kept only on this computer for now
+/mobile

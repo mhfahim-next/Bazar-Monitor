@@ -4,7 +4,8 @@ import { useRef, useState } from "react";
 import { CaptchaBox, ErrorNote } from "@/components/captcha-box";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { adminSignIn } from "@/lib/admin-session";
+import { signIn } from "@/lib/account";
+import { ADMIN_COOKIE } from "@/lib/config";
 
 export function SignIn({ onDone }: { onDone: () => Promise<boolean> }) {
   const [email, setEmail] = useState("");
@@ -16,7 +17,8 @@ export function SignIn({ onDone }: { onDone: () => Promise<boolean> }) {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true); setError("");
-    const problem = await adminSignIn(email.trim(), password, box.current!, () => setAsked(true));
+    const problem = await signIn(ADMIN_COOKIE, email.trim(), password, { box: box.current!, onAsk: () => setAsked(true) },
+      "ইমেইলটা নিশ্চিত করা নেই। Supabase-এ ইউজার বানানোর সময় Auto Confirm User-এ টিক দিন।");
     setAsked(false);
     if (problem) setError(problem);
     else if (!(await onDone())) setError("এই অ্যাকাউন্টটা অ্যাডমিন নয়। docs/guide.bn.md-র “অ্যাডমিন” অংশের SQL লাইনটা চালান।");

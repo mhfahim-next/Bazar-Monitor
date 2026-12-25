@@ -5,10 +5,10 @@ import { connection } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 import { FRESH, GOV, LISTS, TAGS } from "./cache";
-import { ADMIN_COOKIE, DISTRICT_COOKIE, SUPABASE_KEY, SUPABASE_URL, VISITOR_COOKIE, isDemo } from "./config";
+import { ADMIN_COOKIE, DISTRICT_COOKIE, SUPABASE_KEY, SUPABASE_URL, VISITOR_COOKIE, VOLUNTEER_COOKIE, isDemo } from "./config";
 import type {
   AdminMessage, AdminProduct, AdminReport, AdminRequest, District, DistrictPrice, GovDay, GovStatus, HistoryDay, Kind, KindPrice, MarketPrice, Message, MyReport, NewProduct, OfficialPrice,
-  AdminOrigin, AdminOverview, Overview, PriceInput, Product, RecentReport, Traffic,
+  AdminOrigin, AdminOverview, AdminVolunteer, NewVolunteer, Overview, PriceInput, Product, RecentReport, Sheet, SheetRow, Traffic, Volunteer, VolunteerStatus,
 } from "./types";
 import { readOrigin, type Origin } from "./visit-info";
 
@@ -74,6 +74,16 @@ async function adminRpc(fn: string, args: Args = {}): Promise<unknown> {
   if (isDemo && process.env.NODE_ENV === "production") throw new Error("NOT_ADMIN");
   const data = isDemo ? await localRpc(fn, args, LOCAL_ADMIN) : await sessionRpc(fn, args, ADMIN_COOKIE);
   if (data === null) throw new Error("NOT_ADMIN");
+  return data;
+}
+
+const LOCAL_VOLUNTEER = "00000000-0000-4000-8000-000000000004";
+
+/** Runs a function as the signed-in volunteer. The database itself checks that an admin has let them in. */
+async function volunteerRpc(fn: string, args: Args = {}): Promise<unknown> {
+  if (isDemo && process.env.NODE_ENV === "production") throw new Error("NOT_SIGNED_IN");
+  const data = isDemo ? await localRpc(fn, args, LOCAL_VOLUNTEER) : await sessionRpc(fn, args, VOLUNTEER_COOKIE);
+  if (data === null) throw new Error("NOT_SIGNED_IN");
   return data;
 }
 
@@ -194,11 +204,13 @@ export const recordVisit = async (visitor: string, path: string, source: string 
   });
 
 /** Notes roughly where a price was sent from, for the admin. The price is already in, so a failure here only goes to the log. */
-async function recordOrigin(report: number) {
+const recordOrigin = (report: number) => noteOrigin((args) => userRpc("record_origin", { p_report: report, ...args }));
+
+async function noteOrigin(save: (args: Args) => Promise<unknown>) {
   try {
     const h = await headers();
     const address = h.get("x-forwarded-for")?.split(",")[0].trim() || h.get("x-real-ip");
-    await userRpc("record_origin", { p_report: report, p_visitor: await visitorId(), p_address: address, ...originArgs(readOrigin(h)) });
+    await save({ p_visitor: await visitorId(), p_address: address, ...originArgs(readOrigin(h)) });
   } catch (e) {
     console.error("The origin of a price was not saved:", (e as Error).message);
   }
@@ -216,8 +228,33 @@ export const requestProduct = async (name: string) => {
   if (await userRpc("request_product", { p_name: name }, true) === null) throw new Error("NOT_SIGNED_IN");
 };
 
+/** Undefined when this account has not joined yet. */
+export const volunteerMe = async () => ((await volunteerRpc("volunteer_me")) as { data: Volunteer }[])[0]?.data;
+export const volunteerJoin = (v: NewVolunteer) => volunteerRpc("volunteer_join", { p_name: v.name, p_contact: v.contact, p_district: v.district });
+export const volunteerAddMarket = (district: string, name: string) => volunteerRpc("volunteer_add_market", { p_district: district, p_name: name });
+export const volunteerDropMarket = (market: number) => volunteerRpc("volunteer_drop_market", { p_market: market });
+export const volunteerSheet = async (market: number, day: string) =>
+  ((await volunteerRpc("volunteer_sheet", { p_market: market, p_day: day })) as { data: Sheet }[])[0].data;
+/** The reason for each refused product. */
+export const volunteerSave = async (market: number, day: string, rows: SheetRow[]) => {
+  // The local database takes text here, Supabase the list itself.
+  const saved = (await volunteerRpc("volunteer_save", { p_market: market, p_day: day, p_rows: isDemo ? JSON.stringify(rows) : rows })) as
+    { product_id: string; error: string | null; report_id: number | null }[];
+  const ids = saved.flatMap((r) => r.report_id ?? []);
+  if (ids.length) await noteOrigin((args) => volunteerRpc("record_origins", { p_reports: ids, ...args }));
+  return Object.fromEntries(saved.flatMap((r) => (r.error ? [[r.product_id, r.error]] : []))) as Record<string, string>;
+};
+
 export const adminReports = async (kind: string) => (await adminRpc("admin_reports", { p_kind: kind })) as AdminReport[];
-export const adminOverview = async () => ((await adminRpc("admin_overview")) as { data: AdminOverview }[])[0].data;
+export const adminOverview = async (): Promise<AdminOverview> => {
+  const overview = ((await adminRpc("admin_overview")) as { data: AdminOverview }[])[0].data;
+  // Not there until 20261226000002_volunteers.sql has run.
+  const waiting = await adminRpc("admin_volunteers_waiting").catch(() => []) as { waiting: number }[];
+  return { ...overview, volunteers: waiting[0]?.waiting ?? 0 };
+};
+export const adminVolunteers = async () => (await adminRpc("admin_volunteers")) as AdminVolunteer[];
+export const adminSetVolunteer = (user: string, status: Exclude<VolunteerStatus, "waiting">) =>
+  adminRpc("admin_set_volunteer", { p_user: user, p_status: status });
 export const adminTraffic = async (days: number) => ((await adminRpc("admin_traffic", { p_days: days })) as { data: Traffic }[])[0].data;
 export const adminOrigins = async (kind: string) => ((await adminRpc("admin_origins", { p_kind: kind })) as AdminOrigin[])
   // The local database gives a Date here, Supabase text.

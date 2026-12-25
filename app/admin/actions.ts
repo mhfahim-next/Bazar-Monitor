@@ -4,15 +4,16 @@ import { updateTag } from "next/cache";
 import { TAGS } from "@/lib/cache";
 import {
   adminAddProduct, adminCloseMessage, adminCloseRequest, adminDeleteOfficial, adminMessages, adminOrigins, adminOverview, adminProducts, adminRemoveSender, adminReports, adminRequests, adminReview,
-  adminSaveOfficial, adminSetActive, adminSetTypical, adminTraffic,
+  adminSaveOfficial, adminSetActive, adminSetTypical, adminSetVolunteer, adminTraffic, adminVolunteers,
 } from "@/lib/db";
-import type { AdminMessage, AdminOrigin, AdminOverview, AdminProduct, AdminReport, AdminRequest, NewProduct, OfficialPrice, Traffic } from "@/lib/types";
+import type { AdminMessage, AdminOrigin, AdminOverview, AdminProduct, AdminReport, AdminRequest, AdminVolunteer, NewProduct, OfficialPrice, Traffic } from "@/lib/types";
 
 const MESSAGES: Record<string, string> = {
   BAD_PRODUCT: "বাংলা নাম, ইংরেজি নাম, ধরন, হিসাব আর ছবি ঠিকমতো দিন। ইংরেজি নামে শুধু ইংরেজি অক্ষর ও সংখ্যা চলবে।",
   PRODUCT_EXISTS: "এই নামে পণ্য আগে থেকেই আছে। লুকানো থাকলে “পণ্য” তালিকা থেকে ফিরিয়ে আনুন।",
   BAD_NUMBER: "দাম সংখ্যায় লিখুন। কম দাম বেশি দামের চেয়ে বড় হতে পারবে না।",
   UNKNOWN_UNIT: "এই পণ্য এই হিসাবে বিক্রি হয় না।",
+  "Could not find the function public.admin_volunteers": "এই অংশটা এখনো চালু হয়নি। Supabase-এর SQL Editor-এ supabase/migrations/20261226000002_volunteers.sql ফাইলটা একবার চালান।",
   "Could not find the function": "এই অংশটা এখনো চালু হয়নি। Supabase-এর SQL Editor-এ supabase/migrations/20261226000001_analytics.sql ফাইলটা একবার চালান।",
   BAD_DATE: "গত এক বছরের মধ্যের তারিখ দিন।",
 };
@@ -40,6 +41,8 @@ export async function originsAction(kind: string): Promise<AdminResult<AdminOrig
 export async function removeSenderAction(id: number) { return attempt(() => done(adminRemoveSender(id), TAGS.prices)); }
 export async function reportsAction(kind: string): Promise<AdminResult<AdminReport[]>> { return attempt(() => adminReports(kind)); }
 export async function reviewAction(id: number, hide: boolean) { return attempt(() => done(adminReview(id, hide), TAGS.prices)); }
+export async function volunteersAction(): Promise<AdminResult<AdminVolunteer[]>> { return attempt(adminVolunteers); }
+export async function setVolunteerAction(user: string, status: "active" | "stopped") { return attempt(() => done(adminSetVolunteer(user, status))); }
 export async function requestsAction(): Promise<AdminResult<AdminRequest[]>> { return attempt(adminRequests); }
 export async function closeRequestAction(key: string) { return attempt(() => done(adminCloseRequest(key))); }
 export async function messagesAction(): Promise<AdminResult<AdminMessage[]>> { return attempt(adminMessages); }
