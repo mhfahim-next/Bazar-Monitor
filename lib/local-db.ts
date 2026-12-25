@@ -18,7 +18,7 @@ async function open() {
   const done = new Set((await db.query<{ name: string }>("select name from auth.applied")).rows.map((r) => r.name));
   const files = [
     ...readdirSync(path.join(sqlDir, "migrations")).filter((f) => f.endsWith(".sql")).sort().map((f) => `migrations/${f}`),
-    "local/demo_data.sql",
+    "local/demo_data.sql", "local/demo_visits.sql",
   ];
   for (const f of files) {
     if (done.has(f)) continue;

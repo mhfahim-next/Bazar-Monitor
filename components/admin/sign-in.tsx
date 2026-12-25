@@ -23,7 +23,7 @@ export function SignIn({ onDone }: { onDone: () => Promise<boolean> }) {
     setBusy(false);
   };
   return (
-    <form onSubmit={submit} className="grid max-w-md gap-4 rounded-2xl bg-card shadow-xs border p-5">
+    <form onSubmit={submit} className="grid gap-4 rounded-2xl bg-card shadow-xs border p-5">
       <label className="grid gap-1.5 font-semibold">ইমেইল<Input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
       <label className="grid gap-1.5 font-semibold">পাসওয়ার্ড<Input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></label>
       <CaptchaBox box={box} asked={asked} />

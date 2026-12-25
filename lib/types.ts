@@ -59,3 +59,24 @@ export type NewProduct = {
   id: string; nameBn: string; nameEn: string; category: string; unit: string; typical: number; picture: string;
   otherUnit: string | null; otherTypical: number | null;
 };
+
+type Today = { visitors: number; views: number; reports: number; senders: number };
+/** What waits for the admin, and today next to yesterday up to the same time. */
+export type AdminOverview = { flagged: number; suspect: number; messages: number; requests: number; today: Today; yesterday: Today };
+export type TrafficDay = { day: string; visitors: number; views: number; reports: number };
+export type TrafficRow = { name: string; visitors: number; views: number };
+export type TrafficKind = "paths" | "sources" | "devices" | "browsers" | "systems" | "countries" | "divisions" | "cities" | "chosen";
+export type Traffic = Today & {
+  newcomers: number; now: number; before: { visitors: number; views: number };
+  days: TrafficDay[];
+  /** Pages opened in each hour of the day, Dhaka time. */
+  hours: number[];
+  top: Partial<Record<TrafficKind, TrafficRow[]>>;
+};
+export type Sign = "abroad" | "price" | "districts" | "accounts" | "far" | "far_dhaka" | "burst" | "flags" | "history" | "no_origin";
+/** A buyer's price with where it was sent from. The place is empty for prices older than this feature. */
+export type AdminOrigin = MyReport & {
+  usual: number | null; hidden: boolean; sent_at: string; sender: string | null; sender_reports: number;
+  country: string | null; region_bn: string | null; city: string | null;
+  device: string | null; browser: string | null; os: string | null; signs: Sign[]; score: number;
+};

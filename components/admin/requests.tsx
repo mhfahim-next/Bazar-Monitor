@@ -1,18 +1,20 @@
 "use client";
 
+import Link from "next/link";
 import { closeRequestAction, requestsAction } from "@/app/admin/actions";
 import { ErrorNote } from "@/components/captcha-box";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { num, relativeDay } from "@/lib/format";
 import type { AdminRequest } from "@/lib/types";
+import { Waiting } from "./parts";
 import { useList } from "./use-list";
 
-export function Requests({ today, onLost, onAdd }: { today: string; onLost: () => void; onAdd: (name: string) => void }) {
-  const { rows, setRows, error, run } = useList<AdminRequest>(requestsAction, onLost);
+export function Requests({ today }: { today: string }) {
+  const { rows, setRows, error, run } = useList<AdminRequest>(requestsAction);
   const close = async (key: string) => {
     if (await run(closeRequestAction(key))) setRows((all) => all!.filter((r) => r.key !== key));
   };
-  if (!rows) return error ? <ErrorNote>{error}</ErrorNote> : <p className="text-muted-foreground" role="status">আনা হচ্ছে…</p>;
+  if (!rows) return error ? <ErrorNote>{error}</ErrorNote> : <Waiting />;
   return (
     <>
       <ErrorNote>{error}</ErrorNote>
@@ -24,7 +26,7 @@ export function Requests({ today, onLost, onAdd }: { today: string; onLost: () =
               <p className="text-lg font-semibold">{r.name}</p>
               <p className="text-sm text-muted-foreground">{num(r.people)} জন চেয়েছেন, শেষবার {relativeDay(r.last_on, today)}</p>
             </div>
-            <Button size="sm" variant="secondary" onClick={() => onAdd(r.name)}>যোগ করুন</Button>
+            <Link href={`/admin/products?name=${encodeURIComponent(r.name)}`} className={buttonVariants({ size: "sm", variant: "secondary" })}>যোগ করুন</Link>
             <Button size="sm" variant="outline" onClick={() => close(r.key)}>দেখা হয়েছে</Button>
           </li>
         ))}

@@ -16,7 +16,7 @@ export function SiteFooter() {
     <footer className="border-t bg-card pb-24 sm:pb-0">
       <div className="mx-auto grid w-full max-w-6xl grid-cols-2 gap-x-6 gap-y-9 px-4 py-10 lg:grid-cols-[1.5fr_1fr_1fr_1.5fr] lg:gap-x-10 lg:py-12">
         <div className="col-span-2 grid content-start gap-4 lg:col-span-1">
-          <Link href="/" className="justify-self-start"><Image src="/logo.svg" alt="বাজার মনিটর" width={219} height={38} unoptimized className="h-9.5 w-auto dark:hidden" /><Image src="/logo-white.svg" alt="বাজার মনিটর" width={219} height={38} unoptimized className="hidden h-9.5 w-auto dark:block" /></Link>
+          <Link href="/" className="justify-self-start"><Image src="/logo.svg" alt="বাজার মনিটর" width={219} height={38} unoptimized className="h-9.5 w-auto dark:hidden" /><Image src="/logo-dark.svg" alt="বাজার মনিটর" width={219} height={38} unoptimized className="hidden h-9.5 w-auto dark:block" /></Link>
           <p className="max-w-[36ch] text-muted-foreground">৬৪ জেলার বাজারে কোন জিনিসের কত দাম, ক্রেতারাই জানান ক্রেতাদের।</p>
           <InstallApp />
         </div>

@@ -7,3 +7,5 @@ export const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? 
 /** The admin signs in beside the anonymous account, so the two never replace each other. */
 export const ADMIN_COOKIE = "bazar-admin";
 export const DISTRICT_COOKIE = "bazar_district";
+/** A random number for one browser, so a visitor is counted once. It says nothing about who that is. */
+export const VISITOR_COOKIE = "bazar_visitor";

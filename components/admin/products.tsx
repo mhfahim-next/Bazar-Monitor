@@ -16,8 +16,8 @@ const UNITS = ["কেজি", "পিস", "হালি", "লিটার", "
 const SELECT = "h-12 w-full rounded-xl border border-input bg-card px-3 text-base font-normal";
 const FIELD = "grid gap-1.5 font-semibold";
 
-export function Products({ listed, suggestion, onLost }: { listed: Product[]; suggestion: string; onLost: () => void }) {
-  const { rows, setRows, error, reload, run } = useList<AdminProduct>(productsAction, onLost);
+export function Products({ listed, suggestion }: { listed: Product[]; suggestion: string }) {
+  const { rows, setRows, error, reload, run } = useList<AdminProduct>(productsAction);
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<{ key: string; text: string } | null>(null);
   const q = searchKey(query);

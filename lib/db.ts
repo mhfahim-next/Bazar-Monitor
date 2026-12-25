@@ -1,14 +1,15 @@
 import "server-only";
 import { cache } from "react";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { connection } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
-import { ADMIN_COOKIE, DISTRICT_COOKIE, SUPABASE_KEY, SUPABASE_URL, isDemo } from "./config";
+import { ADMIN_COOKIE, DISTRICT_COOKIE, SUPABASE_KEY, SUPABASE_URL, VISITOR_COOKIE, isDemo } from "./config";
 import type {
   AdminMessage, AdminProduct, AdminReport, AdminRequest, District, DistrictPrice, GovDay, GovStatus, HistoryDay, Kind, KindPrice, MarketPrice, Message, MyReport, NewProduct, OfficialPrice,
-  Overview, PriceInput, Product, RecentReport,
+  AdminOrigin, AdminOverview, Overview, PriceInput, Product, RecentReport, Traffic,
 } from "./types";
+import { readOrigin, type Origin } from "./visit-info";
 
 type Args = Record<string, unknown>;
 
@@ -123,12 +124,39 @@ export const govDays = (place: string, good: number, days: number) =>
 export const govStatus = async () => (await publicRpc<GovStatus>("gov_status"))[0];
 
 export const submitPrice = async (p: PriceInput) => {
-  const ok = await userRpc("submit_price", {
+  const id = await userRpc("submit_price", {
     p_product: p.product, p_district: p.district, p_quantity: p.quantity, p_total: p.total,
     p_bought_on: p.boughtOn, p_market: p.market, ...(p.kind !== null && { p_kind: p.kind }), ...(await unitArg(p.product, p.unit)),
   }, true);
-  if (ok === null) throw new Error("NOT_SIGNED_IN");
+  if (id === null) throw new Error("NOT_SIGNED_IN");
+  // The local database answers with a row, Supabase with the number itself.
+  await recordOrigin(typeof id === "object" ? (id as { submit_price: number }[])[0].submit_price : (id as number));
 };
+
+const originArgs = (o: Origin) => ({
+  p_device: o.device, p_browser: o.browser, p_os: o.os, p_country: o.country, p_region: o.region, p_city: o.city,
+});
+/** This browser's number, if it has a proper one. */
+export const visitorId = async () => {
+  const id = (await cookies()).get(VISITOR_COOKIE)?.value;
+  return id && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id) ? id : null;
+};
+export const recordVisit = async (visitor: string, path: string, source: string | null, origin: Origin) =>
+  publicRpc("record_visit", {
+    p_visitor: visitor, p_path: path, p_source: source, p_district: (await cookies()).get(DISTRICT_COOKIE)?.value ?? null, ...originArgs(origin),
+  });
+
+/** Notes roughly where a price was sent from, for the admin. The price is already in, so a failure here only goes to the log. */
+async function recordOrigin(report: number) {
+  try {
+    const h = await headers();
+    const address = h.get("x-forwarded-for")?.split(",")[0].trim() || h.get("x-real-ip");
+    await userRpc("record_origin", { p_report: report, p_visitor: await visitorId(), p_address: address, ...originArgs(readOrigin(h)) });
+  } catch (e) {
+    console.error("The origin of a price was not saved:", (e as Error).message);
+  }
+}
+
 export const myReports = async () => withUnit(((await userRpc("my_reports", {})) ?? []) as MyReport[]);
 export const deleteMyReport = (id: number) => userRpc("delete_my_report", { p_id: id });
 export const flagReport = async (id: number) => {
@@ -142,6 +170,12 @@ export const requestProduct = async (name: string) => {
 };
 
 export const adminReports = async (kind: string) => (await adminRpc("admin_reports", { p_kind: kind })) as AdminReport[];
+export const adminOverview = async () => ((await adminRpc("admin_overview")) as { data: AdminOverview }[])[0].data;
+export const adminTraffic = async (days: number) => ((await adminRpc("admin_traffic", { p_days: days })) as { data: Traffic }[])[0].data;
+export const adminOrigins = async (kind: string) => ((await adminRpc("admin_origins", { p_kind: kind })) as AdminOrigin[])
+  // The local database gives a Date here, Supabase text.
+  .map((r) => ({ ...r, sent_at: new Date(r.sent_at).toISOString() }));
+export const adminRemoveSender = (id: number) => adminRpc("admin_remove_sender", { p_id: id });
 export const adminReview = (id: number, hide: boolean) => adminRpc("admin_review", { p_id: id, p_hide: hide });
 export const adminMessages = async () => (await adminRpc("admin_messages")) as AdminMessage[];
 export const adminCloseMessage = (id: number) => adminRpc("admin_close_message", { p_id: id });

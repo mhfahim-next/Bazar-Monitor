@@ -1,16 +1,17 @@
 "use server";
 
 import {
-  adminAddProduct, adminCloseMessage, adminCloseRequest, adminDeleteOfficial, adminMessages, adminProducts, adminReports, adminRequests, adminReview,
-  adminSaveOfficial, adminSetActive, adminSetTypical,
+  adminAddProduct, adminCloseMessage, adminCloseRequest, adminDeleteOfficial, adminMessages, adminOrigins, adminOverview, adminProducts, adminRemoveSender, adminReports, adminRequests, adminReview,
+  adminSaveOfficial, adminSetActive, adminSetTypical, adminTraffic,
 } from "@/lib/db";
-import type { AdminMessage, AdminProduct, AdminReport, AdminRequest, NewProduct, OfficialPrice } from "@/lib/types";
+import type { AdminMessage, AdminOrigin, AdminOverview, AdminProduct, AdminReport, AdminRequest, NewProduct, OfficialPrice, Traffic } from "@/lib/types";
 
 const MESSAGES: Record<string, string> = {
   BAD_PRODUCT: "বাংলা নাম, ইংরেজি নাম, ধরন, হিসাব আর ছবি ঠিকমতো দিন। ইংরেজি নামে শুধু ইংরেজি অক্ষর ও সংখ্যা চলবে।",
   PRODUCT_EXISTS: "এই নামে পণ্য আগে থেকেই আছে। লুকানো থাকলে “পণ্য” তালিকা থেকে ফিরিয়ে আনুন।",
   BAD_NUMBER: "দাম সংখ্যায় লিখুন। কম দাম বেশি দামের চেয়ে বড় হতে পারবে না।",
   UNKNOWN_UNIT: "এই পণ্য এই হিসাবে বিক্রি হয় না।",
+  "Could not find the function": "এই অংশটা এখনো চালু হয়নি। Supabase-এর SQL Editor-এ supabase/migrations/20261226000001_analytics.sql ফাইলটা একবার চালান।",
   BAD_DATE: "গত এক বছরের মধ্যের তারিখ দিন।",
 };
 
@@ -30,6 +31,10 @@ async function attempt<T>(work: () => Promise<T>): Promise<AdminResult<T>> {
 }
 const done = async (work: Promise<unknown>) => { await work; return true; };
 
+export async function overviewAction(): Promise<AdminResult<AdminOverview>> { return attempt(adminOverview); }
+export async function trafficAction(days: number): Promise<AdminResult<Traffic>> { return attempt(() => adminTraffic(days)); }
+export async function originsAction(kind: string): Promise<AdminResult<AdminOrigin[]>> { return attempt(() => adminOrigins(kind)); }
+export async function removeSenderAction(id: number) { return attempt(() => done(adminRemoveSender(id))); }
 export async function reportsAction(kind: string): Promise<AdminResult<AdminReport[]>> { return attempt(() => adminReports(kind)); }
 export async function reviewAction(id: number, hide: boolean) { return attempt(() => done(adminReview(id, hide))); }
 export async function requestsAction(): Promise<AdminResult<AdminRequest[]>> { return attempt(adminRequests); }

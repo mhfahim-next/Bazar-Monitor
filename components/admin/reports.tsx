@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { num, relativeDay, taka } from "@/lib/format";
 import type { AdminReport, District, Product } from "@/lib/types";
+import { Waiting } from "./parts";
 import { useList } from "./use-list";
 
 const KINDS = [["flagged", "ভুল জানানো"], ["odd", "অস্বাভাবিক"], ["hidden", "বাদ দেওয়া"], ["all", "সব"]] as const;
@@ -17,30 +18,26 @@ const EMPTY: Record<string, string> = {
   hidden: "কোনো দাম বাদ দেওয়া নেই।", all: "এখনো কেউ দাম দেয়নি।",
 };
 
-export function Reports({ products, districts, today, onLost }: {
-  products: Product[]; districts: District[]; today: string; onLost: () => void;
-}) {
+export function Reports({ products, districts, today }: { products: Product[]; districts: District[]; today: string }) {
   const [kind, setKind] = useState("flagged");
   return (
     <div className="grid gap-4">
-      <ToggleGroup aria-label="কোন দামগুলো" className="flex-wrap rounded-xl bg-muted p-1" value={[kind]} onValueChange={(v: string[]) => v[0] && setKind(v[0])}>
+      <ToggleGroup aria-label="কোন দামগুলো" className="w-fit flex-wrap rounded-xl border bg-card p-1" value={[kind]} onValueChange={(v: string[]) => v[0] && setKind(v[0])}>
         {KINDS.map(([id, name]) => <ToggleGroupItem key={id} value={id}>{name}</ToggleGroupItem>)}
       </ToggleGroup>
-      <Rows key={kind} kind={kind} products={products} districts={districts} today={today} onLost={onLost} />
+      <Rows key={kind} kind={kind} products={products} districts={districts} today={today} />
     </div>
   );
 }
 
-function Rows({ kind, products, districts, today, onLost }: {
-  kind: string; products: Product[]; districts: District[]; today: string; onLost: () => void;
-}) {
+function Rows({ kind, products, districts, today }: { kind: string; products: Product[]; districts: District[]; today: string }) {
   const load = useCallback(() => reportsAction(kind), [kind]);
-  const { rows, setRows, error, run } = useList<AdminReport>(load, onLost);
+  const { rows, setRows, error, run } = useList<AdminReport>(load);
   const review = async (r: AdminReport, hide: boolean) => {
     if (!(await run(reviewAction(r.id, hide)))) return;
     setRows((all) => kind === "all" ? all!.map((x) => x.id === r.id ? { ...x, hidden: hide } : x) : all!.filter((x) => x.id !== r.id));
   };
-  if (!rows) return error ? <ErrorNote>{error}</ErrorNote> : <p className="text-muted-foreground" role="status">আনা হচ্ছে…</p>;
+  if (!rows) return error ? <ErrorNote>{error}</ErrorNote> : <Waiting />;
   return (
     <>
       <ErrorNote>{error}</ErrorNote>

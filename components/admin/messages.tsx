@@ -5,14 +5,15 @@ import { ErrorNote } from "@/components/captcha-box";
 import { Button } from "@/components/ui/button";
 import { relativeDay } from "@/lib/format";
 import type { AdminMessage } from "@/lib/types";
+import { Waiting } from "./parts";
 import { useList } from "./use-list";
 
-export function Messages({ today, onLost }: { today: string; onLost: () => void }) {
-  const { rows, setRows, error, run } = useList<AdminMessage>(messagesAction, onLost);
+export function Messages({ today }: { today: string }) {
+  const { rows, setRows, error, run } = useList<AdminMessage>(messagesAction);
   const close = async (id: number) => {
     if (await run(closeMessageAction(id))) setRows((all) => all!.filter((r) => r.id !== id));
   };
-  if (!rows) return error ? <ErrorNote>{error}</ErrorNote> : <p className="text-muted-foreground" role="status">আনা হচ্ছে…</p>;
+  if (!rows) return error ? <ErrorNote>{error}</ErrorNote> : <Waiting />;
   return (
     <>
       <ErrorNote>{error}</ErrorNote>
