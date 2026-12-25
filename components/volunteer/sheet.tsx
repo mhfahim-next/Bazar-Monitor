@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowLeftIcon, CheckIcon, CircleCheckIcon, PlusIcon } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { ArrowLeftIcon, CheckIcon, CircleCheckIcon } from "lucide-react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { saveSheetAction, sheetAction } from "@/app/volunteer/actions";
 import { ErrorNote } from "@/components/captcha-box";
+import { CategoryFilter } from "@/components/category-filter";
 import { ProductIcon } from "@/components/product-icon";
 import { SearchBox, matchProducts } from "@/components/search-box";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addDays, num, parseNumber, relativeDay } from "@/lib/format";
 import { type Entries, type Entry, amountOf, amountsOf, goodsOf, hintFor, savedEntries } from "@/lib/sheet";
-import type { Product, Sheet as SheetData, SheetRow, VolunteerMarket } from "@/lib/types";
+import type { Overview, Product, Sheet as SheetData, SheetRow, VolunteerMarket } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { type Lists, OFFLINE } from "./panel";
 
@@ -22,21 +23,25 @@ const readDraft = (key: string): Entries => { try { return JSON.parse(localStora
 const keepDraft = (key: string, draft: Entries) => {
   try { if (Object.keys(draft).length) localStorage.setItem(key, JSON.stringify(draft)); else localStorage.removeItem(key); } catch { /* storage full or off */ }
 };
+const EMPTY: Entry = { total: "" };
+const BAD_TOTAL = "দাম সংখ্যায় লিখুন।";
 
 export function Sheet({ products, districts, prices, today, market, onBack, onLost }: Lists & { market: VolunteerMarket; onBack: () => void; onLost: () => void }) {
   const [picked, setPicked] = useState<string | null>(null);
   const day = picked ?? today;
   const key = draftKey(market.id, day);
   const [sheet, setSheet] = useState<SheetData | null>(null);
-  /** What differs from what is saved. */
-  const [draft, setDraft] = useState<Entries>({});
+  /** What differs from what is saved, with the market and day it belongs to. */
+  const [{ entries: draft, of }, setDraft] = useState<{ entries: Entries; of: string }>({ entries: {}, of: "" });
   const [refused, setRefused] = useState<Record<string, string>>({});
   const [done, setDone] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState("");
-  const [adding, setAdding] = useState(false);
-  const [more, setMore] = useState<string[]>([]);
+  const [cat, setCat] = useState("all");
+  /** Looking only at what is filled in. Kept as it was on opening, so a row does not vanish while its price is being changed. */
+  const [review, setReview] = useState<string[] | null>(null);
+  const form = useRef<HTMLFormElement>(null), top = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async (wanted: () => boolean = () => true) => {
     setSheet(null); setError("");
@@ -44,7 +49,7 @@ export function Sheet({ products, districts, prices, today, market, onBack, onLo
     if (!wanted()) return;
     if (res.signedOut) return onLost();
     if (!res.data) return setError(res.error ?? OFFLINE);
-    setDraft(readDraft(key)); setSheet(res.data);
+    setDraft({ entries: readDraft(key), of: key }); setSheet(res.data);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- onLost is new on every render of the panel, and does the same
   }, [market.id, day, key]);
   useEffect(() => {
@@ -54,29 +59,44 @@ export function Sheet({ products, districts, prices, today, market, onBack, onLo
     return () => { live = false; };
   }, [load]);
 
-  const saved = sheet ? savedEntries(products, sheet) : {};
-  const entryOf = (p: Product): Entry => draft[p.id] ?? saved[p.id] ?? { total: "" };
-  const change = (p: Product, next: Partial<Entry>) => {
-    const entry = { ...entryOf(p), ...next }, old = saved[p.id];
-    const same = parseNumber(entry.total) === parseNumber(old?.total ?? "") && amountOf(p, entry.amount).key === amountOf(p, old?.amount).key;
-    const all = { ...draft };
-    if (same || (!entry.total.trim() && !old && !entry.amount)) delete all[p.id]; else all[p.id] = entry;
-    setDraft(all); keepDraft(key, all);
-    setDone(""); setError("");
-    if (refused[p.id]) setRefused(Object.fromEntries(Object.entries(refused).filter(([id]) => id !== p.id)));
-  };
+  useEffect(() => { if (of) keepDraft(of, draft); }, [of, draft]);
 
-  const goods = sheet ? goodsOf(products, sheet, [...Object.keys(draft), ...more]) : [];
-  const waiting = goods.filter((p) => draft[p.id] && (draft[p.id].total.trim() || saved[p.id]));
-  const found = query.trim() ? matchProducts(products, query, "all").filter((p) => !goods.includes(p)).slice(0, 8) : [];
+  const saved = useMemo(() => (sheet ? savedEntries(products, sheet) : {}), [products, sheet]);
+  // The same function until something is saved: with every product on the page, typing must redraw only its own row.
+  const change = useCallback((p: Product, next: Partial<Entry>) => {
+    setDraft(({ entries, of }) => {
+      const old = saved[p.id], entry = { ...(entries[p.id] ?? old ?? EMPTY), ...next }, all = { ...entries };
+      const same = parseNumber(entry.total) === parseNumber(old?.total ?? "") && amountOf(p, entry.amount).key === amountOf(p, old?.amount).key;
+      if (same || (!entry.total.trim() && !old && !entry.amount)) delete all[p.id]; else all[p.id] = entry;
+      return { entries: all, of };
+    });
+    setDone(""); setError("");
+    setRefused((all) => (all[p.id] ? Object.fromEntries(Object.entries(all).filter(([id]) => id !== p.id)) : all));
+  }, [saved]);
+
+  const waiting = products.filter((p) => draft[p.id] && (draft[p.id].total.trim() || saved[p.id]));
+  const filled = products.filter((p) => (draft[p.id] ?? saved[p.id])?.total.trim());
+  const everything = useMemo(() => (sheet ? goodsOf(products, sheet) : []), [products, sheet]);
+  const matches = review ? products.filter((p) => review.includes(p.id)) : matchProducts(products, query, cat);
+  const parts = !review && cat === "all" && !query.trim() ? everything : matches.length ? [{ title: "", goods: matches }] : [];
+  const look = (next: { query?: string; cat?: string; review?: string[] | null }) => {
+    setQuery(next.query ?? ""); setCat(next.cat ?? "all"); setReview(next.review ?? null);
+    // From far down, another choice starts at its own first row.
+    if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView();
+  };
+  /** Shows the whole list again at the first price that needs another look. */
+  const showProblems = (problems: Record<string, string>) => {
+    setRefused(problems); look({});
+    requestAnimationFrame(() => form.current?.querySelector<HTMLInputElement>("li input[aria-invalid=true]")?.focus());
+  };
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!waiting.length) return setError(Object.keys(saved).length ? "নতুন কিছু লেখেননি। যা লিখেছেন সব জমা আছে।" : "অন্তত একটা দাম লিখুন।");
     const bad = waiting.filter((p) => draft[p.id].total.trim() && !(parseNumber(draft[p.id].total) > 0));
     if (bad.length) {
-      setRefused(Object.fromEntries(bad.map((p) => [p.id, "দাম সংখ্যায় লিখুন।"])));
-      return setError(`${bad.map((p) => p.name_bn).join(", ")}: দাম সংখ্যায় লিখুন।`);
+      showProblems(Object.fromEntries(bad.map((p) => [p.id, BAD_TOTAL])));
+      return setError(`${bad.map((p) => p.name_bn).join(", ")}: ${BAD_TOTAL}`);
     }
     const rows = waiting.map((p): SheetRow => {
       const { unit, quantity } = amountOf(p, draft[p.id].amount);
@@ -88,17 +108,17 @@ export function Sheet({ products, districts, prices, today, market, onBack, onLo
     if (res.signedOut) return onLost();
     if (!res.data) return setError(res.error ?? OFFLINE);
     const left = Object.fromEntries(Object.entries(draft).filter(([id]) => res.data.refused[id]));
-    setMore((all) => [...all, ...waiting.map((p) => p.id)]);
-    setRefused(res.data.refused); setDraft(left); keepDraft(key, left); setSheet(res.data.sheet);
+    setDraft({ entries: left, of: key }); setSheet(res.data.sheet);
     const names = products.filter((p) => res.data.refused[p.id]).map((p) => p.name_bn);
+    if (names.length) showProblems(res.data.refused); else setRefused({});
     if (names.length) setError(`জমা হয়নি: ${names.join(", ")}। কারণ পণ্যের নিচে লেখা আছে।`);
     const kept = rows.filter((r) => !res.data.refused[r.product]), sent = kept.filter((r) => r.total !== null).length;
     setDone(sent ? `${num(sent)}টি দাম জমা হয়েছে। ধন্যবাদ!` : kept.length ? `${num(kept.length)}টি দাম মুছে দেওয়া হয়েছে।` : "");
   };
 
   return (
-    <form onSubmit={send} noValidate className="flex flex-1 flex-col">
-      <header className="sticky top-0 z-20 border-b bg-card">
+    <form ref={form} onSubmit={send} noValidate className="flex flex-1 flex-col">
+      <header className="border-b bg-card">
         <div className="mx-auto flex h-16 max-w-2xl items-center gap-2 px-2 sm:px-4">
           <Button type="button" variant="ghost" size="icon" aria-label="বাজারের তালিকায় ফিরুন" onClick={onBack}><ArrowLeftIcon className="size-5" aria-hidden /></Button>
           <h1 className="min-w-0 flex-1 truncate text-lg leading-tight font-bold">{market.name}<span className="block text-sm font-normal text-muted-foreground">{districts.find((d) => d.id === market.district_id)?.name_bn}</span></h1>
@@ -114,33 +134,35 @@ export function Sheet({ products, districts, prices, today, market, onBack, onLo
           <Input type="date" aria-label="অন্য তারিখ" className="h-11 w-auto" value={day} min={addDays(today, -7)} max={today}
             onChange={(e) => { const v = e.target.value; if (v >= addDays(today, -7) && v <= today) { setPicked(v === today ? null : v); setDone(""); setRefused({}); } }} />
         </div>
-        <p className="text-muted-foreground">যেগুলোর দাম জানেন শুধু সেগুলো লিখুন।</p>
+        <p className="text-muted-foreground">সব পণ্য এখানেই আছে। যেগুলোর দাম জানেন শুধু সেগুলো লিখুন।</p>
 
         {!sheet ? (error
           ? <><ErrorNote>{error}</ErrorNote><Button type="button" variant="outline" onClick={() => load()}>আবার চেষ্টা করুন</Button></>
           : <div role="status" aria-label="আনা হচ্ছে" className="grid gap-2">{Array.from({ length: 7 }, (_, i) => <Skeleton key={i} className="h-19 rounded-2xl" />)}</div>
         ) : (
-          <>
-            <ul className="divide-y rounded-2xl border bg-card shadow-xs">
-              {goods.map((p) => (
-                <Row key={p.id} product={p} entry={entryOf(p)} saved={!!saved[p.id] && !draft[p.id]} problem={refused[p.id]}
-                  hint={hintFor(p, amountOf(p, entryOf(p).amount), sheet, prices)} today={today} onChange={(next) => change(p, next)} />
-              ))}
-            </ul>
-            {adding ? (
-              <section className="grid gap-3 rounded-2xl border bg-card p-4 shadow-xs" aria-label="পণ্য যোগ">
-                <SearchBox value={query} onChange={setQuery} onEnter={() => { if (found[0]) { setMore([...more, found[0].id]); setQuery(""); } }} />
-                <div className="flex flex-wrap gap-2">
-                  {found.map((p) => (
-                    <Button key={p.id} type="button" variant="outline" className="pl-1.5" onClick={() => { setMore([...more, p.id]); setQuery(""); }}>
-                      <ProductIcon id={p.picture} category={p.category_id} className="size-8 rounded-full" />{p.name_bn}
-                    </Button>
+          <div ref={top} className="grid min-w-0 gap-4">
+            <div className="sticky top-0 z-10 -mx-4 grid gap-1.5 border-b bg-background/95 px-4 py-2 backdrop-blur">
+              <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1"><SearchBox value={query} onChange={(q) => look({ query: q })} /></div>
+                {(filled.length > 0 || review) && (
+                  <Button type="button" variant={review ? "default" : "outline"} aria-pressed={!!review} onClick={() => look({ review: review ? null : filled.map((p) => p.id) })}>লেখা {num(filled.length)}টি</Button>
+                )}
+              </div>
+              <div className="min-w-0"><CategoryFilter products={products} value={review ? "" : cat} onChange={(c) => look({ cat: c })} /></div>
+            </div>
+            {!parts.length && <p className="rounded-2xl border bg-card px-6 py-10 text-center shadow-xs">এই নামে কোনো পণ্য পাওয়া গেল না।</p>}
+            {parts.map(({ title, goods }) => (
+              <section key={title} aria-label={title || undefined}>
+                {title && <h2 className="mb-2 px-1 text-lg font-bold">{title} <span className="text-base font-normal text-muted-foreground">({num(goods.length)})</span></h2>}
+                <ul className="divide-y rounded-2xl border bg-card shadow-xs">
+                  {goods.map((p) => (
+                    <Row key={p.id} product={p} entry={draft[p.id] ?? saved[p.id] ?? EMPTY} saved={!!saved[p.id] && !draft[p.id]} problem={refused[p.id]}
+                      sheet={sheet} prices={prices} today={today} onChange={change} />
                   ))}
-                  {query.trim() && !found.length && <p className="text-muted-foreground">এই নামে আর কোনো পণ্য নেই, অথবা উপরের তালিকাতেই আছে।</p>}
-                </div>
+                </ul>
               </section>
-            ) : <Button type="button" variant="outline" className="justify-self-start" onClick={() => setAdding(true)}><PlusIcon aria-hidden />আরও পণ্য যোগ করুন</Button>}
-          </>
+            ))}
+          </div>
         )}
       </main>
 
@@ -159,9 +181,10 @@ export function Sheet({ products, districts, prices, today, market, onBack, onLo
   );
 }
 
-function Row({ product: p, entry, saved, problem, hint, today, onChange }: {
-  product: Product; entry: Entry; saved: boolean; problem?: string; hint: ReturnType<typeof hintFor>; today: string; onChange: (next: Partial<Entry>) => void;
+const Row = memo(function Row({ product: p, entry, saved, problem, sheet, prices, today, onChange }: {
+  product: Product; entry: Entry; saved: boolean; problem?: string; sheet: SheetData; prices: Overview[]; today: string; onChange: (p: Product, next: Partial<Entry>) => void;
 }) {
+  const amount = amountOf(p, entry.amount), hint = hintFor(p, amount, sheet, prices);
   const paid = parseNumber(entry.total);
   const odd = !problem && !saved && hint && paid > 0 && (paid > hint.price * 2 || paid < hint.price / 2);
   const note = `note-${p.id}`;
@@ -171,7 +194,7 @@ function Row({ product: p, entry, saved, problem, hint, today, onChange }: {
       <div className="min-w-0">
         <p className="leading-tight font-semibold">{p.name_bn}{saved && <CheckIcon className="ml-1.5 inline size-4.5 text-primary" aria-label="জমা আছে" />}</p>
         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-          <select aria-label={`${p.name_bn}: কতটুকুর দাম`} value={amountOf(p, entry.amount).key} onChange={(e) => onChange({ amount: e.target.value })}
+          <select aria-label={`${p.name_bn}: কতটুকুর দাম`} value={amount.key} onChange={(e) => onChange(p, { amount: e.target.value })}
             className="h-8 rounded-full border bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/40">
             {amountsOf(p).map((a) => <option key={a.key} value={a.key}>{a.label}</option>)}
           </select>
@@ -181,7 +204,7 @@ function Row({ product: p, entry, saved, problem, hint, today, onChange }: {
       <div className="relative">
         <span aria-hidden className="absolute top-1/2 left-3 -translate-y-1/2 text-lg font-bold text-muted-foreground">৳</span>
         <Input inputMode="decimal" autoComplete="off" enterKeyHint="next" aria-label={`${p.name_bn}: দাম`} aria-describedby={note} aria-invalid={!!problem || undefined}
-          className={cn("pl-8 text-right text-xl font-bold", saved && "border-primary bg-secondary")} value={entry.total} onChange={(e) => onChange({ total: e.target.value })}
+          className={cn("scroll-mt-36 scroll-mb-48 pl-8 text-right text-xl font-bold", saved && "border-primary bg-secondary")} value={entry.total} onChange={(e) => onChange(p, { total: e.target.value })}
           onKeyDown={(e) => {
             // Enter goes to the next price. Only the button at the bottom sends them.
             if (e.key !== "Enter") return;
@@ -195,4 +218,4 @@ function Row({ product: p, entry, saved, problem, hint, today, onChange }: {
       </p>
     </li>
   );
-}
+});
