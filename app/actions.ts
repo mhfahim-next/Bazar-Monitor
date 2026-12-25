@@ -1,5 +1,7 @@
 "use server";
 
+import { updateTag } from "next/cache";
+import { TAGS } from "@/lib/cache";
 import { deleteMyReport, flagReport, listMarkets, myReports, requestProduct, sendMessage, submitPrice } from "@/lib/db";
 import type { Message, MyReport, PriceInput } from "@/lib/types";
 
@@ -36,11 +38,14 @@ async function attempt(work: () => Promise<unknown>, otherwise: string): Promise
   }
 }
 
+/** The kept prices are out of date now, on the server and in this browser. */
+const pricesChanged = () => updateTag(TAGS.prices);
+
 export async function submitPriceAction(input: PriceInput): Promise<Result> {
-  return attempt(() => submitPrice(input), "দাম জমা হয়নি। একটু পরে আবার চেষ্টা করুন।");
+  return attempt(() => submitPrice(input).then(pricesChanged), "দাম জমা হয়নি। একটু পরে আবার চেষ্টা করুন।");
 }
 export async function flagReportAction(id: number): Promise<Result> {
-  return attempt(() => flagReport(id), "জানানো যায়নি। একটু পরে আবার চেষ্টা করুন।");
+  return attempt(() => flagReport(id).then(pricesChanged), "জানানো যায়নি। একটু পরে আবার চেষ্টা করুন।");
 }
 export async function requestProductAction(name: string): Promise<Result> {
   return attempt(() => requestProduct(name), "নামটা পাঠানো যায়নি। একটু পরে আবার চেষ্টা করুন।");
@@ -60,4 +65,5 @@ export async function myReportsAction(): Promise<MyReport[]> {
 
 export async function deleteReportAction(id: number) {
   await deleteMyReport(id);
+  pricesChanged();
 }

@@ -1,5 +1,4 @@
 import { PlusIcon } from "lucide-react";
-import Link from "next/link";
 import { dayLabel, num, taka, takaRange } from "@/lib/format";
 import type { GovSummary, Overview, Product } from "@/lib/types";
 import { priceIn } from "@/lib/units";
@@ -7,6 +6,7 @@ import { Change } from "./change";
 import { ProductIcon } from "./product-icon";
 import { SpotlightGlow } from "./velora/spotlight";
 import { Source } from "./source-dot";
+import { QuickLink } from "@/components/quick-link";
 
 /** The buyers' price of this week leads, because it is from the market itself. Without one the official price does, and only then an older one. */
 export function PriceCard({ product: p, prices, official, newest, at }: {
@@ -27,13 +27,14 @@ export function PriceCard({ product: p, prices, official, newest, at }: {
   const trend = official?.trend;
   const arrow = trend && <Change now={trend.now} before={trend.before} title={`সরকারি দাম, ${dayLabel(trend.since)} তারিখের তুলনায়`} />;
   return (
-    <li data-spotlight className="group relative isolate flex items-center gap-3 overflow-hidden rounded-2xl border bg-card p-3 pr-4 shadow-xs transition-[box-shadow,border-color] focus-within:ring-2 focus-within:ring-ring hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5">
+    // Off the screen it is not drawn at all: there are more than a hundred of these.
+    <li data-spotlight className="[content-visibility:auto] [contain-intrinsic-size:auto_5.5rem] group relative isolate flex items-center gap-3 overflow-hidden rounded-2xl border bg-card p-3 pr-4 shadow-xs transition-[box-shadow,border-color] focus-within:ring-2 focus-within:ring-ring hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5">
       <SpotlightGlow />
       <ProductIcon id={p.picture} category={p.category_id} className="size-14" />
       <div className="grid min-w-0 flex-1 gap-0.5">
-        <Link href={`/product/${p.id}?${at}&unit=${unit}`} className="text-[17px] leading-tight font-semibold outline-none after:absolute after:inset-0 focus-visible:outline-none">
+        <QuickLink href={`/product/${p.id}?${at}&unit=${unit}`} className="text-[17px] leading-tight font-semibold outline-none after:absolute after:inset-0 focus-visible:outline-none">
           {p.name_bn}
-        </Link>
+        </QuickLink>
         {officialLeads ? <Source official className="text-sm text-muted-foreground">সরকারি{officialDay}</Source>
           : buyers ? <Source className="text-sm text-muted-foreground">ক্রেতাদের{buyers.note}</Source>
           : <p className="text-sm text-muted-foreground">এখনো দাম আসেনি</p>}
@@ -49,10 +50,10 @@ export function PriceCard({ product: p, prices, official, newest, at }: {
         {fresh ? <Change now={o.median} before={o.prev_median} title="গত সপ্তাহের চেয়ে" /> : (
           <div className="flex items-center gap-1.5">
             {officialLeads && arrow}
-            <Link href={`/add?product=${p.id}&${at}`} aria-label={`${p.name_bn}, আপনার দাম দিন`}
+            <QuickLink href={`/add?product=${p.id}&${at}`} aria-label={`${p.name_bn}, আপনার দাম দিন`}
               className="relative z-10 flex h-7 items-center gap-1 rounded-full bg-primary px-2.5 text-sm font-medium text-primary-foreground transition-colors outline-none before:absolute before:-inset-2 hover:bg-primary/85 focus-visible:ring-3 focus-visible:ring-ring/50">
               <PlusIcon className="size-3.5" aria-hidden />দাম দিন
-            </Link>
+            </QuickLink>
           </div>
         )}
       </div>

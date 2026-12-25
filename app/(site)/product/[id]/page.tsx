@@ -1,6 +1,5 @@
 import { ArrowLeftIcon, PlusIcon } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Change } from "@/components/change";
@@ -8,16 +7,18 @@ import { DistrictBars } from "@/components/district-bars";
 import { DistrictSelect } from "@/components/district-select";
 import { HistoryChart } from "@/components/history-chart";
 import { KeepButtons } from "@/components/keep-buttons";
-import { Loading } from "@/components/loading";
+import { ProductLoading } from "@/components/loading";
 import { Panel } from "@/components/panel";
 import { ProductIcon } from "@/components/product-icon";
+import { QuickLink } from "@/components/quick-link";
 import { RecentList } from "@/components/recent-list";
 import { ShareButton } from "@/components/share-button";
 import { Source } from "@/components/source-dot";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { today } from "@/lib/cache";
 import { currentDistrict, districtPrices, kindPrices, listDistricts, listProducts, marketPrices, officialLatest, priceHistory, priceOverview, recentReports } from "@/lib/db";
-import { change, dayLabel, dhakaToday, num, taka, takaRange } from "@/lib/format";
+import { change, dayLabel, num, taka, takaRange } from "@/lib/format";
 import { GOV_PAGE, govHistory, govPrices } from "@/lib/gov";
 import { GOV_GOODS } from "@/lib/gov-prices";
 import { ENOUGH, priceIn } from "@/lib/units";
@@ -46,7 +47,7 @@ export async function generateMetadata({ params, searchParams }: PageProps<"/pro
 
 export default function Page(props: PageProps<"/product/[id]">) {
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense fallback={<ProductLoading />}>
       <ProductView {...props} />
     </Suspense>
   );
@@ -60,9 +61,9 @@ async function ProductView({ params, searchParams }: PageProps<"/product/[id]">)
   const place = district?.id ?? null;
   const unit = product.units.find((u) => u === query.unit) ?? product.unit_bn;
   const days = RANGES.find(([d]) => String(d) === query.days)?.[0] ?? 30;
-  const [overview, history, byDistrict, recent, markets, tcbPrices, gov, kinds] = await Promise.all([
+  const [overview, history, byDistrict, recent, markets, tcbPrices, gov, kinds, day] = await Promise.all([
     priceOverview(place), priceHistory(id, unit, place, days), districtPrices(id, unit, 30), recentReports(id, place, 8),
-    place ? marketPrices(id, unit, place) : [], officialLatest(id), govPrices(place), kindPrices(id, unit, place),
+    place ? marketPrices(id, unit, place) : [], officialLatest(id), govPrices(place), kindPrices(id, unit, place), today(),
   ]);
   const govRows = gov?.prices.filter((g) => g.product_id === id) ?? [];
   // The kind whose history is shown: the one picked, else the first with a price now (in the same unit if there is one), else the usual one.
@@ -84,9 +85,9 @@ async function ProductView({ params, searchParams }: PageProps<"/product/[id]">)
 
   return (
     <div className="grid gap-5">
-      <Link href={`/?district=${place ?? "all"}`} className="flex w-fit items-center gap-1.5 py-1 text-muted-foreground hover:text-foreground">
+      <QuickLink href={`/?district=${place ?? "all"}`} className="flex w-fit items-center gap-1.5 py-1 text-muted-foreground hover:text-foreground">
         <ArrowLeftIcon className="size-4" aria-hidden />দামের তালিকা
-      </Link>
+      </QuickLink>
 
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
         <div className="flex items-center gap-4 sm:gap-5">
@@ -100,7 +101,7 @@ async function ProductView({ params, searchParams }: PageProps<"/product/[id]">)
           {now?.median && (
             <ShareButton path={`/product/${id}?district=${place ?? "all"}&unit=${encodeURIComponent(unit)}`} card={{
               name: product.name_bn, picture: product.picture, category: product.category_id, place: where, unit,
-              price: taka(now.median), day: dayLabel(dhakaToday()), up: (pct ?? 0) > 0,
+              price: taka(now.median), day: dayLabel(day), up: (pct ?? 0) > 0,
               change: pct === null ? null : `আগের সপ্তাহের চেয়ে ${num(Math.abs(pct))}% ${pct > 0 ? "বেড়েছে" : "কমেছে"}`,
             }} />
           )}
@@ -112,7 +113,7 @@ async function ProductView({ params, searchParams }: PageProps<"/product/[id]">)
         <PriceBox className={official ? "" : "md:col-span-2"} title="ক্রেতাদের দাম" action={product.units.length > 1 && (
           <nav aria-label="কী হিসাবে" className={SEGMENTS}>
             {product.units.map((u) => (
-              <Link key={u} scroll={false} aria-current={u === unit || undefined} href={here(u)} className={SEGMENT}>{u}</Link>
+              <QuickLink key={u} scroll={false} aria-current={u === unit || undefined} href={here(u)} className={SEGMENT}>{u}</QuickLink>
             ))}
           </nav>
         )}>
@@ -145,9 +146,9 @@ async function ProductView({ params, searchParams }: PageProps<"/product/[id]">)
               </ul>
             </div>
           )}
-          <Link href={`/add?product=${id}&unit=${unit}${query.gov && kind ? `&kind=${kind}` : ""}${place ? `&district=${place}` : ""}`} className={cn(buttonVariants(), "mt-auto w-full")}>
+          <QuickLink href={`/add?product=${id}&unit=${unit}${query.gov && kind ? `&kind=${kind}` : ""}${place ? `&district=${place}` : ""}`} className={cn(buttonVariants(), "mt-auto w-full")}>
             <PlusIcon aria-hidden />আপনার দাম দিন
-          </Link>
+          </QuickLink>
         </PriceBox>
 
         {official && (
@@ -164,11 +165,11 @@ async function ProductView({ params, searchParams }: PageProps<"/product/[id]">)
                   <ul className="-mx-2 grid" aria-label="ধরন বেছে নিন">
                     {govRows.map((g) => (
                       <li key={g.good}>
-                        <Link scroll={false} aria-current={g === shown || undefined} href={here(unit, days, g.good)}
+                        <QuickLink scroll={false} aria-current={g === shown || undefined} href={here(unit, days, g.good)}
                           className="flex items-baseline justify-between gap-3 rounded-lg px-2 py-1.5 hover:bg-muted aria-[current]:bg-muted aria-[current]:font-semibold">
                           <span className="min-w-0 wrap-anywhere">{g.name}{g.on_date !== shown.on_date && <span className="text-sm font-normal text-muted-foreground"> {dayLabel(g.on_date)}</span>}</span>
                           <span className="whitespace-nowrap tabular-nums">{takaRange(g.low, g.high)}<span className="text-sm font-normal text-muted-foreground">/{g.unit_bn}</span></span>
-                        </Link>
+                        </QuickLink>
                       </li>
                     ))}
                   </ul>
@@ -196,7 +197,7 @@ async function ProductView({ params, searchParams }: PageProps<"/product/[id]">)
         action={
           <nav aria-label="কত দিনের ইতিহাস" className={SEGMENTS}>
             {RANGES.map(([d, label]) => (
-              <Link key={d} scroll={false} aria-current={d === days || undefined} href={here(unit, d)} className={SEGMENT}>{label}</Link>
+              <QuickLink key={d} scroll={false} aria-current={d === days || undefined} href={here(unit, d)} className={SEGMENT}>{label}</QuickLink>
             ))}
           </nav>
         }
@@ -230,7 +231,7 @@ async function ProductView({ params, searchParams }: PageProps<"/product/[id]">)
           </Panel>
         )}
         <Panel title="সবশেষ দেওয়া দাম">
-          <RecentList rows={recent} product={product} districts={districts} today={dhakaToday()} />
+          <RecentList rows={recent} product={product} districts={districts} today={day} />
         </Panel>
         </div>
       </div>

@@ -1,8 +1,12 @@
 "use client";
 
-import { createBrowserClient } from "@supabase/ssr";
 import { solveCaptcha } from "./captcha";
 import { SUPABASE_KEY, SUPABASE_URL, isDemo } from "./config";
+
+// Loaded only when someone sends something: it is a quarter of all the script a page would need.
+const load = () => import("@supabase/ssr");
+/** Fetches it a little earlier, once it is clear that a price is coming. */
+export const warmSession = () => { if (!isDemo) load().catch(() => {}); };
 
 /**
  * Gives this device an anonymous Supabase account the first time someone submits a price.
@@ -11,7 +15,7 @@ import { SUPABASE_KEY, SUPABASE_URL, isDemo } from "./config";
  */
 export async function ensureSession(captchaBox: HTMLElement, onAsk: () => void) {
   if (isDemo) return;
-  const supabase = createBrowserClient(SUPABASE_URL, SUPABASE_KEY);
+  const supabase = (await load()).createBrowserClient(SUPABASE_URL, SUPABASE_KEY);
   const { data } = await supabase.auth.getSession();
   if (data.session) return;
   const captchaToken = await solveCaptcha(captchaBox, onAsk);

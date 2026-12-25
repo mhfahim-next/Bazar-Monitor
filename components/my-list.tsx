@@ -1,7 +1,6 @@
 "use client";
 
 import { PlusIcon, TagIcon, Trash2Icon } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { deleteReportAction, myReportsAction } from "@/app/actions";
 import { num, relativeDay, taka } from "@/lib/format";
@@ -9,14 +8,17 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { District, MyReport, Product } from "@/lib/types";
+import { useLeave } from "@/lib/use-leave";
 import { ProductIcon } from "./product-icon";
 import { placeOf } from "./recent-list";
+import { QuickLink } from "@/components/quick-link";
 
 /** `known`: this device has given prices before. Without that there is nothing to wait for, so the empty page shows at once. */
 export function MyList({ products, districts, today, known }: { products: Product[]; districts: District[]; today: string; known: boolean }) {
   const [rows, setRows] = useState<MyReport[] | null>(known ? null : []);
   const [failed, setFailed] = useState(false);
   const [asking, setAsking] = useState<MyReport | null>(null);
+  useLeave(() => setAsking(null));
   useEffect(() => {
     let live = true;
     myReportsAction().then((r) => live && setRows(r), () => live && setFailed(true));
@@ -31,11 +33,12 @@ export function MyList({ products, districts, today, known }: { products: Produc
         <span className="mb-2 grid size-16 place-items-center rounded-full bg-secondary text-primary"><TagIcon className="size-8" aria-hidden /></span>
         <p className="text-xl font-semibold">এখনো কোনো দাম দেননি</p>
         <p className="max-w-[40ch] text-muted-foreground">আজ যা কিনেছেন তার দামটা লিখুন। আপনার জেলার অন্যরা বাজারে যাওয়ার আগেই জানতে পারবেন।</p>
-        <Link href="/add" className={buttonVariants({ size: "lg", className: "mt-3" })}><PlusIcon aria-hidden />প্রথম দামটা দিন</Link>
+        <QuickLink href="/add" className={buttonVariants({ size: "lg", className: "mt-3" })}><PlusIcon aria-hidden />প্রথম দামটা দিন</QuickLink>
       </div>
     );
   }
-  const days = [...Map.groupBy(rows, (r) => r.bought_on)].sort(([a], [b]) => b.localeCompare(a));
+  // Not Map.groupBy: phones from before 2024 do not have it.
+  const days = [...new Set(rows.map((r) => r.bought_on))].sort().reverse().map((day) => [day, rows.filter((r) => r.bought_on === day)] as const);
   const nameOf = (r: MyReport | null) => products.find((x) => x.id === r?.product_id)?.name_bn;
   const remove = async (id: number) => {
     setAsking(null);
@@ -62,7 +65,7 @@ export function MyList({ products, districts, today, known }: { products: Produc
                   <li key={r.id} className="flex items-center gap-3 p-3 pr-1.5 sm:pl-4">
                     {p && <ProductIcon id={p.picture} category={p.category_id} className="size-12" />}
                     <div className="min-w-0 flex-1 wrap-anywhere">
-                      <Link href={`/product/${r.product_id}?district=${r.district_id}&unit=${r.unit_bn}`} className="text-[17px] leading-tight font-semibold underline-offset-4 hover:underline">{p?.name_bn}</Link>
+                      <QuickLink href={`/product/${r.product_id}?district=${r.district_id}&unit=${r.unit_bn}`} className="text-[17px] leading-tight font-semibold underline-offset-4 hover:underline">{p?.name_bn}</QuickLink>
                       {r.kind_bn && <p className="text-sm">{r.kind_bn}</p>}
                       <p className="text-sm text-muted-foreground">{placeOf(r, districts)}</p>
                     </div>

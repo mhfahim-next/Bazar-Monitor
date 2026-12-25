@@ -36,7 +36,7 @@
     --color-chart-1: var(--chart-1);
     --color-chart-2: var(--chart-2);
     --animate-bob: bob 7s ease-in-out infinite;
-    --animate-gradient: gradient 6s ease infinite;
+    --animate-gradient: gradient 6s ease 3;
     --animate-shimmer: shimmer 3.5s linear infinite;
     --animate-beam: beam 7s linear infinite;
     --radius-sm: calc(var(--radius) * 0.6);
@@ -120,7 +120,8 @@
 
 @keyframes bob { 50% { transform: translateY(-10px) rotate(4deg); } }
 @keyframes gradient { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
-@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+/* Moved, not repainted, so it costs a phone next to nothing. */
+@keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @keyframes beam { from { offset-distance: 0%; } to { offset-distance: 100%; } }
 
 @layer base {

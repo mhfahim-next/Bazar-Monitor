@@ -1,23 +1,26 @@
 "use client";
 
 import { ChevronDownIcon, CircleCheckIcon } from "lucide-react";
-import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { marketsAction, submitPriceAction } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addDays, parseNumber, taka } from "@/lib/format";
+import { rememberDistrict } from "@/lib/place";
+import { warmSession } from "@/lib/session";
 import type { District, Kind, Overview, Product } from "@/lib/types";
 import { amountsFor, entryUnits, priceIn } from "@/lib/units";
+import { useLeave } from "@/lib/use-leave";
 import { useSubmit } from "@/lib/use-submit";
 import { CaptchaBox, ErrorNote } from "./captcha-box";
 import { CategoryFilter, categoriesOf } from "./category-filter";
-import { DistrictCombobox, rememberDistrict } from "./district-select";
+import { DistrictCombobox } from "./district-select";
 import { ProductIcon } from "./product-icon";
 import { RequestProduct } from "./request-product";
 import { SearchBox, matchProducts } from "./search-box";
 import { cn } from "@/lib/utils";
+import { QuickLink } from "@/components/quick-link";
 
 const DONT_KNOW = "?";
 
@@ -42,6 +45,9 @@ export function PriceForm({ products, kinds, districts, prices, today, initialPr
   const { box, error, setError, asked, pending, run } = useSubmit();
   const totalRef = useRef<HTMLInputElement>(null);
   const kindRef = useRef<HTMLSelectElement>(null);
+  // A page that was left stays in the document, so fixed ids could name a field of that one.
+  const id = useId();
+  useLeave(() => setSaved(""));
 
   // Offering known names keeps one market from being written five ways.
   useEffect(() => {
@@ -62,9 +68,9 @@ export function PriceForm({ products, kinds, districts, prices, today, initialPr
   const odd = unitPrice && usual && (unitPrice > usual * 2 || unitPrice < usual / 2);
   const matches = matchProducts(products, query, cat);
 
-  const choose = (id: string | null) => {
-    setProductId(id); setUnitLabel(null); setKind(""); setQuery(""); setAmount(1); setCustom(""); setTotal(""); setError("");
-    if (id) { setSaved(""); setTimeout(() => (kindRef.current ?? totalRef.current)?.focus()); }
+  const choose = (next: string | null) => {
+    setProductId(next); setUnitLabel(null); setKind(""); setQuery(""); setAmount(1); setCustom(""); setTotal(""); setError("");
+    if (next) { warmSession(); setSaved(""); setTimeout(() => (kindRef.current ?? totalRef.current)?.focus()); }
   };
 
   const submit = (e: React.FormEvent) => {
@@ -97,7 +103,7 @@ export function PriceForm({ products, kinds, districts, prices, today, initialPr
           <div>
             <p className="text-lg font-bold">জমা হয়েছে: {saved}</p>
             <p>আর কিছু কিনেছেন? নিচ থেকে বেছে নিন। জেলা আর তারিখ আগেরটাই থাকবে।</p>
-            <Link href="/my" className="mt-1 inline-block py-1 font-semibold underline underline-offset-4">আমার দেওয়া দাম দেখুন</Link>
+            <QuickLink href="/my" className="mt-1 inline-block py-1 font-semibold underline underline-offset-4">আমার দেওয়া দাম দেখুন</QuickLink>
           </div>
         </div>
       )}
@@ -119,7 +125,7 @@ export function PriceForm({ products, kinds, districts, prices, today, initialPr
                 {matches.filter((p) => p.category_id === c.id).map((p) => (
                   <li key={p.id}>
                     <button type="button" onClick={() => choose(p.id)}
-                      className="flex size-full flex-col items-center gap-1.5 rounded-xl border bg-card p-2 pb-2.5 shadow-xs transition-shadow hover:shadow-md text-center leading-tight font-medium outline-none hover:border-primary focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/40">
+                      className="[content-visibility:auto] [contain-intrinsic-size:auto_8.5rem] flex size-full flex-col items-center gap-1.5 rounded-xl border bg-card p-2 pb-2.5 shadow-xs transition-shadow hover:shadow-md text-center leading-tight font-medium outline-none hover:border-primary focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/40">
                       <ProductIcon id={p.picture} category={p.category_id} className="h-18 w-full sm:h-28" />
                       <span className="my-auto">{p.name_bn}</span>
                     </button>
@@ -137,9 +143,9 @@ export function PriceForm({ products, kinds, districts, prices, today, initialPr
         <>
           {choices.length > 0 && (
             <div>
-              <label htmlFor="kind" className={label}>কোন ধরনের?</label>
+              <label htmlFor={`${id}kind`} className={label}>কোন ধরনের?</label>
               <div className="relative">
-                <select id="kind" ref={kindRef} value={kind} onChange={(e) => { setKind(e.target.value); setError(""); }}
+                <select id={`${id}kind`} ref={kindRef} value={kind} onChange={(e) => { setKind(e.target.value); setError(""); }}
                   className={cn("h-12 w-full appearance-none truncate rounded-full border border-input bg-card pr-11 pl-4 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40", !kind && "text-muted-foreground")}>
                   <option value="" disabled>ধরন বেছে নিন</option>
                   {choices.map((k) => <option key={k.id} value={k.id}>{k.name_bn}</option>)}
@@ -151,18 +157,18 @@ export function PriceForm({ products, kinds, districts, prices, today, initialPr
           )}
 
           {units.length > 1 && (
-            <div role="group" aria-labelledby="unit-label">
-              <p id="unit-label" className={label}>কী হিসাবে কিনলেন?</p>
-              <ToggleGroup variant="outline" className="flex-wrap" aria-labelledby="unit-label" value={[sold.label]}
+            <div role="group" aria-labelledby={`${id}unit-label`}>
+              <p id={`${id}unit-label`} className={label}>কী হিসাবে কিনলেন?</p>
+              <ToggleGroup variant="outline" className="flex-wrap" aria-labelledby={`${id}unit-label`} value={[sold.label]}
                 onValueChange={(v: string[]) => { if (v[0]) { setUnitLabel(v[0]); setAmount(1); setCustom(""); } }}>
                 {units.map((u) => <ToggleGroupItem key={u.label} value={u.label}>{u.label} হিসাবে</ToggleGroupItem>)}
               </ToggleGroup>
             </div>
           )}
 
-          <div role="group" aria-labelledby="amount-label">
-            <p id="amount-label" className={label}>কতটুকু কিনলেন?</p>
-            <ToggleGroup variant="outline" className="flex-wrap" aria-labelledby="amount-label"
+          <div role="group" aria-labelledby={`${id}amount-label`}>
+            <p id={`${id}amount-label`} className={label}>কতটুকু কিনলেন?</p>
+            <ToggleGroup variant="outline" className="flex-wrap" aria-labelledby={`${id}amount-label`}
               value={[amount === null ? "custom" : String(amount)]}
               onValueChange={(v: string[]) => v[0] && setAmount(v[0] === "custom" ? null : Number(v[0]))}>
               {amounts.map(([n, text]) => <ToggleGroupItem key={n} value={String(n)}>{text}</ToggleGroupItem>)}
@@ -177,13 +183,13 @@ export function PriceForm({ products, kinds, districts, prices, today, initialPr
           </div>
 
           <div>
-            <label htmlFor="total" className={label}>মোট কত টাকা দিলেন?</label>
+            <label htmlFor={`${id}total`} className={label}>মোট কত টাকা দিলেন?</label>
             <div className="relative">
               <span aria-hidden className="absolute top-1/2 left-4 -translate-y-1/2 text-3xl font-bold text-muted-foreground">৳</span>
-              <Input id="total" ref={totalRef} inputMode="decimal" autoComplete="off" value={total} className="h-17 pl-12 text-3xl font-bold"
-                onChange={(e) => setTotal(e.target.value)} aria-describedby="per" />
+              <Input id={`${id}total`} ref={totalRef} inputMode="decimal" autoComplete="off" value={total} className="h-17 pl-12 text-3xl font-bold"
+                onChange={(e) => setTotal(e.target.value)} aria-describedby={`${id}per`} />
             </div>
-            <p id="per" className={odd ? "mt-2 font-semibold text-destructive" : "mt-2 text-muted-foreground"} aria-live="polite">
+            <p id={`${id}per`} className={odd ? "mt-2 font-semibold text-destructive" : "mt-2 text-muted-foreground"} aria-live="polite">
               {unitPrice ? `প্রতি ${sold.unit} ${taka(unitPrice)}। ` : ""}
               {usual ? `এখন সারা দেশে সাধারণত ${taka(usual)}।` : ""}
               {odd ? " অনেক তফাত, পরিমাণ আর টাকা ঠিক আছে তো?" : ""}
@@ -192,20 +198,20 @@ export function PriceForm({ products, kinds, districts, prices, today, initialPr
 
           <div className="grid gap-6 sm:grid-cols-2 sm:gap-4">
             <div>
-              <label htmlFor="district" className={label}>কোন জেলায়?</label>
-              <DistrictCombobox id="district" districts={districts} value={district || null} onChange={setDistrict} className="h-12 w-full" />
+              <label htmlFor={`${id}district`} className={label}>কোন জেলায়?</label>
+              <DistrictCombobox id={`${id}district`} districts={districts} value={district || null} onChange={setDistrict} className="h-12 w-full" />
             </div>
             <div>
-              <label htmlFor="market" className={label}>বাজারের নাম <span className="text-sm font-normal text-muted-foreground">(না দিলেও চলবে)</span></label>
-              <Input id="market" list="markets" autoComplete="off" maxLength={60} value={market} onChange={(e) => setMarket(e.target.value)} placeholder="যেমন কারওয়ান বাজার" />
-              <datalist id="markets">{markets.map((m) => <option key={m} value={m} />)}</datalist>
+              <label htmlFor={`${id}market`} className={label}>বাজারের নাম <span className="text-sm font-normal text-muted-foreground">(না দিলেও চলবে)</span></label>
+              <Input id={`${id}market`} list={`${id}markets`} autoComplete="off" maxLength={60} value={market} onChange={(e) => setMarket(e.target.value)} placeholder="যেমন কারওয়ান বাজার" />
+              <datalist id={`${id}markets`}>{markets.map((m) => <option key={m} value={m} />)}</datalist>
             </div>
           </div>
 
-          <div role="group" aria-labelledby="day-label">
-            <p id="day-label" className={label}>কবে কিনেছেন?</p>
+          <div role="group" aria-labelledby={`${id}day-label`}>
+            <p id={`${id}day-label`} className={label}>কবে কিনেছেন?</p>
             <div className="flex flex-wrap gap-2">
-              <ToggleGroup variant="outline" aria-labelledby="day-label" value={[day]} onValueChange={(v: string[]) => v[0] && setDay(v[0])}>
+              <ToggleGroup variant="outline" aria-labelledby={`${id}day-label`} value={[day]} onValueChange={(v: string[]) => v[0] && setDay(v[0])}>
                 <ToggleGroupItem value={today}>আজ</ToggleGroupItem>
                 <ToggleGroupItem value={yesterday}>গতকাল</ToggleGroupItem>
               </ToggleGroup>

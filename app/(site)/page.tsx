@@ -1,10 +1,10 @@
 import { ArrowUpRightIcon, ListChecksIcon, PlusIcon } from "lucide-react";
-import Link from "next/link";
 import { Suspense } from "react";
 import { DistrictSelect } from "@/components/district-select";
 import { Loading } from "@/components/loading";
 import { Produce } from "@/components/produce";
 import { PriceBoard } from "@/components/price-board";
+import { QuickLink } from "@/components/quick-link";
 import { RecentCarousel } from "@/components/recent-carousel";
 import { Source } from "@/components/source-dot";
 import { Staples, StaplesLoading, pickStaples } from "@/components/staples";
@@ -13,8 +13,9 @@ import { Backdrop } from "@/components/velora/backdrop";
 import { BorderBeam } from "@/components/velora/border-beam";
 import { GradientText } from "@/components/velora/gradient-text";
 import { ShimmerLink } from "@/components/velora/shimmer-link";
+import { today } from "@/lib/cache";
 import { currentDistrict, listDistricts, listProducts, priceOverview, recentReports } from "@/lib/db";
-import { dayLabel, dhakaToday, num } from "@/lib/format";
+import { dayLabel, num } from "@/lib/format";
 import { GOV_PAGE, govPrices } from "@/lib/gov";
 import { summarise } from "@/lib/gov-prices";
 import { cn } from "@/lib/utils";
@@ -26,8 +27,8 @@ export default function Page({ searchParams }: PageProps<"/">) {
 async function Home({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
   const district = await currentDistrict((await searchParams).district);
   const id = district?.id ?? null;
-  const [districts, products, prices, recent, gov] = await Promise.all([
-    listDistricts(), listProducts(), priceOverview(id), recentReports(null, id, 12), govPrices(id),
+  const [districts, products, prices, recent, gov, day] = await Promise.all([
+    listDistricts(), listProducts(), priceOverview(id), recentReports(null, id, 12), govPrices(id), today(),
   ]);
   const official = summarise(gov?.prices ?? [], new Map(products.map((p) => [p.id, p.unit_bn])), gov?.before);
   const newest = official.map((o) => o.on_date).sort().at(-1);
@@ -73,7 +74,7 @@ async function Home({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
           </div>
         )}
       </section>
-      {recent.length > 0 && <RecentCarousel key={id} rows={recent} products={products} districts={districts} today={dhakaToday()} />}
+      {recent.length > 0 && <RecentCarousel key={id} rows={recent} products={products} districts={districts} today={day} />}
       <PriceBoard products={products} prices={prices} official={official} district={id} />
       <section className="relative isolate overflow-hidden rounded-3xl border bg-card px-6 py-12 text-center sm:py-20">
         <Backdrop className="-z-10" />
@@ -82,7 +83,7 @@ async function Home({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
         <p className="mx-auto mt-3 mb-7 max-w-[44ch] text-lg text-pretty text-muted-foreground">দামটা লিখে দিন, অন্যরা বাজারে যাওয়ার আগেই জানতে পারবেন। নাম বা ফোন নম্বর লাগে না।</p>
         <div className="flex flex-wrap justify-center gap-3">
           <ShimmerLink href="/add"><PlusIcon aria-hidden />দাম দিন</ShimmerLink>
-          <Link href="/list" className={buttonVariants({ variant: "outline", className: "h-12 bg-background/70 px-6 text-lg backdrop-blur" })}><ListChecksIcon aria-hidden />ফর্দ বানান</Link>
+          <QuickLink href="/list" className={buttonVariants({ variant: "outline", className: "h-12 bg-background/70 px-6 text-lg backdrop-blur" })}><ListChecksIcon aria-hidden />ফর্দ বানান</QuickLink>
         </div>
       </section>
     </div>

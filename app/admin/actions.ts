@@ -1,5 +1,7 @@
 "use server";
 
+import { updateTag } from "next/cache";
+import { TAGS } from "@/lib/cache";
 import {
   adminAddProduct, adminCloseMessage, adminCloseRequest, adminDeleteOfficial, adminMessages, adminOrigins, adminOverview, adminProducts, adminRemoveSender, adminReports, adminRequests, adminReview,
   adminSaveOfficial, adminSetActive, adminSetTypical, adminTraffic,
@@ -29,21 +31,22 @@ async function attempt<T>(work: () => Promise<T>): Promise<AdminResult<T>> {
     return { error: code ? MESSAGES[code] : "কাজটা হয়নি। একটু পরে আবার চেষ্টা করুন।" };
   }
 }
-const done = async (work: Promise<unknown>) => { await work; return true; };
+/** `changed`: which of the kept answers are out of date after this. */
+const done = async (work: Promise<unknown>, ...changed: string[]) => { await work; changed.forEach((tag) => updateTag(tag)); return true; };
 
 export async function overviewAction(): Promise<AdminResult<AdminOverview>> { return attempt(adminOverview); }
 export async function trafficAction(days: number): Promise<AdminResult<Traffic>> { return attempt(() => adminTraffic(days)); }
 export async function originsAction(kind: string): Promise<AdminResult<AdminOrigin[]>> { return attempt(() => adminOrigins(kind)); }
-export async function removeSenderAction(id: number) { return attempt(() => done(adminRemoveSender(id))); }
+export async function removeSenderAction(id: number) { return attempt(() => done(adminRemoveSender(id), TAGS.prices)); }
 export async function reportsAction(kind: string): Promise<AdminResult<AdminReport[]>> { return attempt(() => adminReports(kind)); }
-export async function reviewAction(id: number, hide: boolean) { return attempt(() => done(adminReview(id, hide))); }
+export async function reviewAction(id: number, hide: boolean) { return attempt(() => done(adminReview(id, hide), TAGS.prices)); }
 export async function requestsAction(): Promise<AdminResult<AdminRequest[]>> { return attempt(adminRequests); }
 export async function closeRequestAction(key: string) { return attempt(() => done(adminCloseRequest(key))); }
 export async function messagesAction(): Promise<AdminResult<AdminMessage[]>> { return attempt(adminMessages); }
 export async function closeMessageAction(id: number) { return attempt(() => done(adminCloseMessage(id))); }
 export async function productsAction(): Promise<AdminResult<AdminProduct[]>> { return attempt(adminProducts); }
-export async function addProductAction(p: NewProduct) { return attempt(() => done(adminAddProduct(p))); }
+export async function addProductAction(p: NewProduct) { return attempt(() => done(adminAddProduct(p), TAGS.lists)); }
 export async function setTypicalAction(id: string, unit: string, typical: number) { return attempt(() => done(adminSetTypical(id, unit, typical))); }
-export async function setActiveAction(id: string, active: boolean) { return attempt(() => done(adminSetActive(id, active))); }
-export async function saveOfficialAction(o: OfficialPrice) { return attempt(() => done(adminSaveOfficial(o))); }
-export async function deleteOfficialAction(o: OfficialPrice) { return attempt(() => done(adminDeleteOfficial(o))); }
+export async function setActiveAction(id: string, active: boolean) { return attempt(() => done(adminSetActive(id, active), TAGS.lists, TAGS.prices)); }
+export async function saveOfficialAction(o: OfficialPrice) { return attempt(() => done(adminSaveOfficial(o), TAGS.official)); }
+export async function deleteOfficialAction(o: OfficialPrice) { return attempt(() => done(adminDeleteOfficial(o), TAGS.official)); }

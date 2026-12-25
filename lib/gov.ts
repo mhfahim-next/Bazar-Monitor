@@ -1,7 +1,8 @@
 import "server-only";
 import { cacheLife } from "next/cache";
+import { today } from "./cache";
 import { govBefore, govDays, govLatest } from "./db";
-import { addDays, dhakaToday } from "./format";
+import { addDays } from "./format";
 import { GOV_DISTRICTS, newestOfEach, readGovDay, readGovRows } from "./gov-prices";
 import type { ChartDay, GovPrices } from "./types";
 
@@ -21,7 +22,7 @@ export async function govPrices(district: string | null): Promise<GovPrices | nu
   const place = district ?? NATIONAL;
   const [saved, weekAgo] = await Promise.all([govLatest(place), govBefore(place)]);
   // The database collects these itself. Until it has some for this place, the department's site is asked directly.
-  if (!saved.length) return load(district, dhakaToday());
+  if (!saved.length) return load(district, await today());
   const older = weekAgo.length ? weekAgo : saved.slice(1);
   return { prices: newestOfEach(saved.map(readGovDay)), before: newestOfEach(older.map(readGovDay)), failed: false };
 }
@@ -31,10 +32,10 @@ export const govHistory = async (district: string | null, good: number, days: nu
   showsOfficial ? (await govDays(district ?? NATIONAL, good, days)).flatMap(readGovDay).map((p) => ({ day: p.on_date, low: p.low, high: p.high })) : [];
 
 // Asked once an hour at most for each district, however many people visit.
-async function load(district: string | null, today: string): Promise<GovPrices> {
+async function load(district: string | null, day: string): Promise<GovPrices> {
   "use cache";
   try {
-    const prices = district ? await fromDistrict(GOV_DISTRICTS[district], today) : await average();
+    const prices = district ? await fromDistrict(GOV_DISTRICTS[district], day) : await average();
     cacheLife({ stale: 300, revalidate: 3600, expire: 86400 });
     return { prices, before: [], failed: false };
   } catch (e) {

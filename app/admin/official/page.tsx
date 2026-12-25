@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { GovCollection } from "@/components/admin/gov-collection";
 import { Official } from "@/components/admin/official";
@@ -20,6 +21,7 @@ export default function Page() {
 }
 
 async function Content() {
+  await connection();
   const [products, official, gov] = await Promise.all([listProducts(), officialLatest(), govStatus()]);
   return <div className="grid gap-5"><GovCollection status={gov} /><Official products={products} saved={official} today={dhakaToday()} /></div>;
 }

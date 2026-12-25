@@ -1,9 +1,10 @@
 import "server-only";
-import { cache } from "react";
+import { cacheLife, cacheTag } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { connection } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
+import { FRESH, GOV, LISTS, TAGS } from "./cache";
 import { ADMIN_COOKIE, DISTRICT_COOKIE, SUPABASE_KEY, SUPABASE_URL, VISITOR_COOKIE, isDemo } from "./config";
 import type {
   AdminMessage, AdminProduct, AdminReport, AdminRequest, District, DistrictPrice, GovDay, GovStatus, HistoryDay, Kind, KindPrice, MarketPrice, Message, MyReport, NewProduct, OfficialPrice,
@@ -18,7 +19,6 @@ const localRpc = async (fn: string, args: Args, user: string | null) =>
   (await import("./local-db")).localRpc(fn, args, user);
 
 async function publicRpc<T>(fn: string, args: Args = {}): Promise<T[]> {
-  await connection();
   if (isDemo) return (await localRpc(fn, args, null)) as T[];
   const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
   const { data, error } = await supabase.rpc(fn, args);
@@ -77,10 +77,19 @@ async function adminRpc(fn: string, args: Args = {}): Promise<unknown> {
   return data;
 }
 
-export const listDistricts = cache(() => publicRpc<District>("list_districts"));
-export const listProducts = cache(async () =>
-  (await publicRpc<Product & { other_units?: string[] }>("list_products"))
-    .map(({ other_units, ...p }): Product => ({ ...p, units: [p.unit_bn, ...(other_units ?? [])], picture: p.picture ?? p.id })));
+// What is the same for everyone is kept for a while (lib/cache.ts), so a page does not wait for the database each time.
+// Read searchParams, params or cookies before calling these: otherwise "next build" asks the database too.
+export async function listDistricts() {
+  "use cache";
+  cacheLife(LISTS); cacheTag(TAGS.lists);
+  return publicRpc<District>("list_districts");
+}
+export async function listProducts() {
+  "use cache";
+  cacheLife(LISTS); cacheTag(TAGS.lists);
+  return (await publicRpc<Product & { other_units?: string[] }>("list_products"))
+    .map(({ other_units, ...p }): Product => ({ ...p, units: [p.unit_bn, ...(other_units ?? [])], picture: p.picture ?? p.id }));
+}
 
 // Before 20261224000003_units.sql has run, rows carry no unit: they are in the product's usual one.
 async function withUnit<T extends { product_id: string; unit_bn: string }>(rows: T[]): Promise<T[]> {
@@ -92,36 +101,74 @@ async function withUnit<T extends { product_id: string; unit_bn: string }>(rows:
 const unitArg = async (product: string, unit: string) =>
   (await listProducts()).find((p) => p.id === product)?.unit_bn === unit ? {} : { p_unit: unit };
 
-export const priceOverview = cache(async (district: string | null, days = 7) =>
-  withUnit(await publicRpc<Overview>("price_overview", { p_district: district, p_days: days })));
-export const districtPrices = async (product: string, unit: string, days = 7) =>
-  publicRpc<DistrictPrice>("district_prices", { p_product: product, p_days: days, ...(await unitArg(product, unit)) });
-export const priceHistory = async (product: string, unit: string, district: string | null, days: number) =>
-  publicRpc<HistoryDay>("price_history", {
+export async function priceOverview(district: string | null, days = 7) {
+  "use cache";
+  cacheLife(FRESH); cacheTag(TAGS.prices);
+  return withUnit(await publicRpc<Overview>("price_overview", { p_district: district, p_days: days }));
+}
+export async function districtPrices(product: string, unit: string, days = 7) {
+  "use cache";
+  cacheLife(FRESH); cacheTag(TAGS.prices);
+  return publicRpc<DistrictPrice>("district_prices", { p_product: product, p_days: days, ...(await unitArg(product, unit)) });
+}
+export async function priceHistory(product: string, unit: string, district: string | null, days: number) {
+  "use cache";
+  cacheLife(FRESH); cacheTag(TAGS.prices);
+  return publicRpc<HistoryDay>("price_history", {
     p_product: product, p_district: district, p_days: days, ...(await unitArg(product, unit)),
   });
-export const recentReports = async (product: string | null, district: string | null, limit = 10) =>
-  withUnit(await publicRpc<RecentReport>("recent_reports", { p_product: product, p_district: district, p_limit: limit }));
+}
+export async function recentReports(product: string | null, district: string | null, limit = 10) {
+  "use cache";
+  cacheLife(FRESH); cacheTag(TAGS.prices);
+  return withUnit(await publicRpc<RecentReport>("recent_reports", { p_product: product, p_district: district, p_limit: limit }));
+}
 
 /** Empty until 20261225000005_kinds.sql has run: the form then does not ask for a kind. */
-export const listKinds = () => publicRpc<Kind>("list_kinds");
-export const kindPrices = (product: string, unit: string, district: string | null, days = 30) =>
-  publicRpc<KindPrice>("kind_prices", { p_product: product, p_district: district, p_days: days, p_unit: unit });
-
-export const marketPrices = async (product: string, unit: string, district: string, days = 30) =>
-  publicRpc<MarketPrice>("market_prices", { p_product: product, p_district: district, p_days: days, p_unit: unit });
+export async function listKinds() {
+  "use cache";
+  cacheLife(LISTS); cacheTag(TAGS.lists);
+  return publicRpc<Kind>("list_kinds");
+}
+export async function kindPrices(product: string, unit: string, district: string | null, days = 30) {
+  "use cache";
+  cacheLife(FRESH); cacheTag(TAGS.prices);
+  return publicRpc<KindPrice>("kind_prices", { p_product: product, p_district: district, p_days: days, p_unit: unit });
+}
+export async function marketPrices(product: string, unit: string, district: string, days = 30) {
+  "use cache";
+  cacheLife(FRESH); cacheTag(TAGS.prices);
+  return publicRpc<MarketPrice>("market_prices", { p_product: product, p_district: district, p_days: days, p_unit: unit });
+}
 export const listMarkets = async (district: string) =>
   (await publicRpc<{ market_name: string }>("list_markets", { p_district: district })).map((m) => m.market_name);
-export const officialLatest = (product: string | null = null) =>
-  publicRpc<OfficialPrice>("official_latest", { p_product: product });
+export async function officialLatest(product: string | null = null) {
+  "use cache";
+  cacheLife(GOV); cacheTag(TAGS.official);
+  return publicRpc<OfficialPrice>("official_latest", { p_product: product });
+}
 
-export const govLatest = (place: string) => publicRpc<GovDay>("gov_latest", { p_place: place });
+export async function govLatest(place: string) {
+  "use cache";
+  cacheLife(GOV);
+  return publicRpc<GovDay>("gov_latest", { p_place: place });
+}
 /** About a week before the newest prices. Empty until 20261225000004_gov_before.sql has run. */
-export const govBefore = (place: string) => publicRpc<GovDay>("gov_before", { p_place: place });
-export const govDays = (place: string, good: number, days: number) =>
-  publicRpc<GovDay>("gov_history", { p_place: place, p_good: good, p_days: days });
-/** Undefined until 20261225000002_gov_prices.sql has run. */
-export const govStatus = async () => (await publicRpc<GovStatus>("gov_status"))[0];
+export async function govBefore(place: string) {
+  "use cache";
+  cacheLife(GOV);
+  return publicRpc<GovDay>("gov_before", { p_place: place });
+}
+export async function govDays(place: string, good: number, days: number) {
+  "use cache";
+  cacheLife(GOV);
+  return publicRpc<GovDay>("gov_history", { p_place: place, p_good: good, p_days: days });
+}
+/** For the admin, so always as it is now. Undefined until 20261225000002_gov_prices.sql has run. */
+export const govStatus = async () => {
+  await connection();
+  return (await publicRpc<GovStatus>("gov_status"))[0];
+};
 
 export const submitPrice = async (p: PriceInput) => {
   const id = await userRpc("submit_price", {

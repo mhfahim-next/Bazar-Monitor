@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { num, taka } from "@/lib/format";
 import type { District, DistrictPrice } from "@/lib/types";
+import { QuickLink } from "@/components/quick-link";
 
 const FIRST = 12;
 
@@ -29,7 +29,7 @@ export function DistrictBars({ rows, districts, product, unit, current }: {
       <ul>
         {shown.map((r) => (
           <li key={r.district_id}>
-            <Link href={`/product/${product}?district=${r.district_id}&unit=${unit}`} scroll={false}
+            <QuickLink href={`/product/${product}?district=${r.district_id}&unit=${unit}`} scroll={false}
               aria-current={r.district_id === current || undefined}
               title={`${taka(r.low)} থেকে ${taka(r.high)}, ${num(r.reports)}টি দাম`}
               className="group grid grid-cols-[1fr_auto_2.8rem] items-center gap-x-3 gap-y-1 py-2 sm:grid-cols-[9rem_1fr_4rem_2.8rem]">
@@ -40,7 +40,7 @@ export function DistrictBars({ rows, districts, product, unit, current }: {
               </span>
               <b className="text-right tabular-nums">{taka(r.median)}</b>
               <span className="text-right text-sm text-muted-foreground tabular-nums">{num(r.reports)}টি</span>
-            </Link>
+            </QuickLink>
           </li>
         ))}
       </ul>

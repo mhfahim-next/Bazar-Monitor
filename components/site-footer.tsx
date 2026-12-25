@@ -1,9 +1,9 @@
 import { ArrowUpRightIcon } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { GOV_PAGE, showsOfficial } from "@/lib/gov";
 import { InstallApp } from "./install-app";
 import { Source } from "./source-dot";
+import { QuickLink } from "@/components/quick-link";
 
 const GROUPS = [
   { title: "দাম", links: [["/", "আজকের বাজারদর"], ["/list", "বাজারের ফর্দ"], ["/add", "দাম দিন"], ["/my", "আমার দেওয়া দাম"]] },
@@ -16,7 +16,7 @@ export function SiteFooter() {
     <footer className="border-t bg-card pb-24 sm:pb-0">
       <div className="mx-auto grid w-full max-w-6xl grid-cols-2 gap-x-6 gap-y-9 px-4 py-10 lg:grid-cols-[1.5fr_1fr_1fr_1.5fr] lg:gap-x-10 lg:py-12">
         <div className="col-span-2 grid content-start gap-4 lg:col-span-1">
-          <Link href="/" className="justify-self-start"><Image src="/logo.svg" alt="বাজার মনিটর" width={219} height={38} unoptimized className="h-9.5 w-auto dark:hidden" /><Image src="/logo-dark.svg" alt="বাজার মনিটর" width={219} height={38} unoptimized className="hidden h-9.5 w-auto dark:block" /></Link>
+          <QuickLink href="/" className="justify-self-start"><Image src="/logo.svg" alt="বাজার মনিটর" width={219} height={38} unoptimized className="h-9.5 w-auto dark:hidden" /><Image src="/logo-dark.svg" alt="বাজার মনিটর" width={219} height={38} unoptimized className="hidden h-9.5 w-auto dark:block" /></QuickLink>
           <p className="max-w-[36ch] text-muted-foreground">৬৪ জেলার বাজারে কোন জিনিসের কত দাম, ক্রেতারাই জানান ক্রেতাদের।</p>
           <InstallApp />
         </div>
@@ -25,7 +25,7 @@ export function SiteFooter() {
             <h2 className="mb-2 font-semibold">{title}</h2>
             <ul>
               {links.map(([href, label]) => (
-                <li key={label}><Link href={href} className="inline-block py-1.5 text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">{label}</Link></li>
+                <li key={label}><QuickLink href={href} className="inline-block py-1.5 text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">{label}</QuickLink></li>
               ))}
             </ul>
           </nav>

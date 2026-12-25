@@ -1,7 +1,6 @@
 "use client";
 
 import { CheckIcon, ListPlusIcon, MinusIcon, PlusIcon, Share2Icon, ShoppingBasketIcon, Undo2Icon, XIcon } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -11,12 +10,14 @@ import { num, takaRange } from "@/lib/format";
 import { type ListItem, type ListRow, MAX_ITEMS, type PriceBook, encodeList, listRows, listTotal, priceKey } from "@/lib/shopping-list";
 import { type BasketItem, useBasket, useFavourites } from "@/lib/stored";
 import type { Product } from "@/lib/types";
+import { useLeave } from "@/lib/use-leave";
 import { quantityLabel, stepsFor } from "@/lib/units";
 import { cn } from "@/lib/utils";
 import { ProductIcon } from "./product-icon";
 import { SearchBox, matchProducts } from "./search-box";
 import { SharePreview } from "./share-button";
 import { Source } from "./source-dot";
+import { QuickLink } from "@/components/quick-link";
 
 type Place = { id: string | null; name: string };
 type Props = { products: Product[]; book: PriceBook; place: Place };
@@ -195,6 +196,7 @@ const linkTo = (items: ListItem[], products: Product[], place: Place) => `f=${en
 function ShareList({ items, rows, products, place }: { items: ListItem[]; rows: ListRow[]; products: Product[]; place: Place }) {
   const [open, setOpen] = useState(false);
   const query = linkTo(items, products, place);
+  useLeave(() => setOpen(false));
   const make = useCallback(async () => {
     const res = await fetch(`/list/picture?${query}&tall`);
     if (!res.ok) throw new Error(`picture: ${res.status}`);
@@ -226,7 +228,7 @@ export function SharedBasket({ products, book, place, items }: Props & { items: 
       <section aria-label="পাঠানো ফর্দ" className={cn(CARD, "overflow-hidden")}>
         <div className="flex min-h-14 items-center justify-between gap-3 border-b px-4 py-2">
           <h2 className="text-lg font-semibold">{num(rows.length)}টি পণ্য</h2>
-          <Link href={own} className={buttonVariants({ variant: "ghost", size: "sm", className: "-mr-2 text-muted-foreground" })}>নিজের ফর্দ দেখুন</Link>
+          <QuickLink href={own} className={buttonVariants({ variant: "ghost", size: "sm", className: "-mr-2 text-muted-foreground" })}>নিজের ফর্দ দেখুন</QuickLink>
         </div>
         <ul className="divide-y">
           {rows.map((r) => (

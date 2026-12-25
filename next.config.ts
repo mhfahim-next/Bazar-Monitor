@@ -15,15 +15,22 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/list/picture": ["./assets/fonts/*", "./public/products/*.svg", "./public/logo-white.svg", "./node_modules/harfbuzzjs/dist/harfbuzz.wasm"],
   },
-  headers: async () => [{
-    source: "/:path*",
-    headers: [
-      { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
-      { key: "X-Content-Type-Options", value: "nosniff" },
-      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
-    ],
-  }],
+  headers: async () => [
+    // Kept by the browser for a week, and for a month more while it looks for a newer one behind the scenes.
+    // A changed picture can take that long to reach someone who already has the old one: give it a new file name if it must not.
+    ...["/products/:file", "/:file(logo.*\\.svg|icon-.*\\.png)"].map((source) => ({
+      source, headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }],
+    })),
+    {
+      source: "/:path*",
+      headers: [
+        { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+      ],
+    },
+  ],
 };
 
 export default function config(phase: string) {

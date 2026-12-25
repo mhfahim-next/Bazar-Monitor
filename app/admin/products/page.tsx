@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { AdminHeader, Waiting } from "@/components/admin/parts";
 import { Products } from "@/components/admin/products";
@@ -18,6 +19,8 @@ export default function Page({ searchParams }: PageProps<"/admin/products">) {
 }
 
 async function Content({ searchParams }: Pick<PageProps<"/admin/products">, "searchParams">) {
+  await connection();
   const [listed, { name }] = await Promise.all([listProducts(), searchParams]);
-  return <Products listed={listed} suggestion={typeof name === "string" ? name.slice(0, 40) : ""} />;
+  const suggestion = typeof name === "string" ? name.slice(0, 40) : "";
+  return <Products key={suggestion} listed={listed} suggestion={suggestion} />;
 }

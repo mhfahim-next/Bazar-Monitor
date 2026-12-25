@@ -1,10 +1,10 @@
-import Link from "next/link";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { relativeDay, taka } from "@/lib/format";
 import type { District, Product, RecentReport } from "@/lib/types";
 import { FlagButton } from "./flag-button";
 import { ProductIcon } from "./product-icon";
 import { placeOf } from "./recent-list";
+import { QuickLink } from "@/components/quick-link";
 
 /** The newest buyers' prices in one row, so that the list below has the whole width. */
 export function RecentCarousel({ rows, products, districts, today }: {
@@ -30,7 +30,7 @@ export function RecentCarousel({ rows, products, districts, today }: {
                 {p && <ProductIcon id={p.picture} category={p.category_id} className="size-11 rounded-lg" />}
                 <div className="grid min-w-0 flex-1 grid-cols-1 gap-0.5">
                   <div className="flex items-baseline justify-between gap-2">
-                    <Link href={`/product/${r.product_id}?unit=${r.unit_bn}`} className="truncate font-semibold hover:underline">{p?.name_bn}</Link>
+                    <QuickLink href={`/product/${r.product_id}?unit=${r.unit_bn}`} className="truncate font-semibold hover:underline">{p?.name_bn}</QuickLink>
                     <p className="whitespace-nowrap"><b className="tabular-nums">{taka(r.unit_price)}</b><span className="text-sm text-muted-foreground">/{r.unit_bn}</span></p>
                   </div>
                   <div className="flex items-baseline justify-between gap-2">

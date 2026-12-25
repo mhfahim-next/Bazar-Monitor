@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { change } from "@/lib/format";
 import type { Overview, Product } from "@/lib/types";
 import { ENOUGH } from "@/lib/units";
 import { Change } from "./change";
 import { ProductIcon } from "./product-icon";
+import { QuickLink } from "@/components/quick-link";
 
 const EACH = 4;
 
@@ -28,11 +28,11 @@ export function Movers({ products, prices, at }: { products: Product[]; prices: 
           <ul className="relative -mx-3.5 mt-2 flex gap-2 overflow-x-auto px-3.5 [scrollbar-width:none] sm:flex-wrap">
             {g.rows.map(({ o, p }) => (
               <li key={`${o.product_id} ${o.unit_bn}`} className="shrink-0">
-                <Link href={`/product/${p!.id}?${at}&unit=${o.unit_bn}`} className="flex items-center gap-2 rounded-xl bg-muted py-1 pr-2 pl-1 font-medium hover:bg-secondary">
+                <QuickLink href={`/product/${p!.id}?${at}&unit=${o.unit_bn}`} className="flex items-center gap-2 rounded-xl bg-muted py-1 pr-2 pl-1 font-medium hover:bg-secondary">
                   <ProductIcon id={p!.picture} category={p!.category_id} className="size-8 rounded-lg" />
                   {p!.name_bn}{o.unit_bn !== p!.unit_bn && ` (${o.unit_bn})`}
                   <Change now={o.median} before={o.prev_median} />
-                </Link>
+                </QuickLink>
               </li>
             ))}
           </ul>

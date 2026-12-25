@@ -77,7 +77,9 @@ function AddForm({ listed, suggestion, run, onAdded }: {
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof blank) => (e: { target: { value: string } }) => { setSaved(""); setF((old) => ({ ...old, [k]: e.target.value, ...(k === "category" && { picture: "" }) })); };
   const pictures = listed.filter((p) => p.category_id === f.category);
-  const picture = f.picture || pictures[0]?.id || "";
+  // The chosen one may have been hidden since.
+  const shownIn = pictures.find((p) => p.id === f.picture) ?? pictures[0];
+  const picture = shownIn?.id ?? "";
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,7 +104,7 @@ function AddForm({ listed, suggestion, run, onAdded }: {
         </label>
         <div className={FIELD}><label htmlFor="picture">কোন পণ্যের ছবি দেখাবে?</label>
           <div className="flex items-center gap-2">
-            {picture && <ProductIcon id={listed.find((p) => p.id === picture)!.picture} category={f.category} className="size-12" />}
+            {shownIn && <ProductIcon id={shownIn.picture} category={f.category} className="size-12" />}
             <select id="picture" className={SELECT} value={picture} onChange={set("picture")}>{pictures.map((p) => <option key={p.id} value={p.id}>{p.name_bn}</option>)}</select>
           </div>
         </div>

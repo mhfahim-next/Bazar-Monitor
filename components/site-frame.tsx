@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
 import { Suspense } from "react";
 import icon from "@/app/icon.svg";
 import { SiteFooter } from "@/components/site-footer";
@@ -7,6 +6,7 @@ import { BottomNav, TopNav } from "@/components/site-nav";
 import { Backdrop } from "@/components/velora/backdrop";
 import { ThemeToggle } from "@/components/velora/theme-toggle";
 import { isDemo } from "@/lib/config";
+import { QuickLink } from "@/components/quick-link";
 
 /** What surrounds every public page. The admin pages have their own frame. */
 export function SiteFrame({ children }: { children: React.ReactNode }) {
@@ -15,9 +15,9 @@ export function SiteFrame({ children }: { children: React.ReactNode }) {
       <Backdrop className="bottom-auto -z-10 h-[38rem] [mask-image:linear-gradient(to_bottom,black_35%,transparent)]" />
       <header className="sticky top-0 z-40 border-b border-foreground/5 bg-background/65 backdrop-blur-xl">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4">
-          <Link href="/" className="flex items-center gap-2.5 text-lg font-bold">
+          <QuickLink href="/" className="flex items-center gap-2.5 text-lg font-bold">
             <Image src={icon} alt="" width={32} height={32} unoptimized />বাজার মনিটর
-          </Link>
+          </QuickLink>
           <div className="flex items-center gap-2"><Suspense><TopNav /></Suspense><ThemeToggle /></div>
         </div>
       </header>

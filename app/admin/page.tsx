@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { Dashboard } from "@/components/admin/dashboard";
 import { AdminHeader, Waiting } from "@/components/admin/parts";
@@ -19,6 +20,7 @@ export default function Page() {
 }
 
 async function Content() {
+  await connection();
   const [products, districts] = await Promise.all([listProducts(), listDistricts()]);
   return <Dashboard products={products} districts={districts} today={dhakaToday()} />;
 }

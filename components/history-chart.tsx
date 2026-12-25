@@ -1,23 +1,20 @@
 "use client";
 
-import { Area, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts";
-import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import dynamic from "next/dynamic";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { addDays, dayLabel, dayNumber, num, taka, takaRange } from "@/lib/format";
 import type { ChartDay, HistoryDay } from "@/lib/types";
 import { Source } from "./source-dot";
 
-const CONFIG = {
-  buyers: { label: "ক্রেতাদের", color: "var(--chart-1)" },
-  official: { label: "সরকারি", color: "var(--chart-2)" },
-} satisfies ChartConfig;
+const Plot = dynamic(() => import("./history-plot"), { loading: () => <Skeleton className="h-72 w-full rounded-xl" /> });
 
-type Row = {
+export type Row = {
   t: number; b?: HistoryDay; o?: ChartDay;
   buyers?: number; buyersRange?: [number, number]; official?: number; officialRange?: [number, number];
 };
 
-const dayOf = (t: number) => dayLabel(addDays("1970-01-01", t));
+export const dayOf = (t: number) => dayLabel(addDays("1970-01-01", t));
 
 /** One row a day, for whichever of the two sources has a price on it. */
 function merge(buyers: HistoryDay[], official: ChartDay[]) {
@@ -64,10 +61,6 @@ export function HistoryChart({ buyers = [], official = [], unit }: { buyers?: Hi
   const from = rows[0].t, span = rows[rows.length - 1].t - from;
   const steps = Math.min(4, span);
   const days = Array.from({ length: steps + 1 }, (_, i) => from + Math.round((i * span) / steps));
-  const series = [
-    { key: "official", count: official.length },
-    { key: "buyers", count: buyers.length },
-  ].filter((s) => s.count) as { key: "buyers" | "official"; count: number }[];
 
   return (
     <figure className="min-w-0" aria-label={`দামের চার্ট, ${dayOf(from)} থেকে ${dayOf(from + span)}। দিন ধরে দাম নিচের তালিকায় আছে।`}>
@@ -75,30 +68,7 @@ export function HistoryChart({ buyers = [], official = [], unit }: { buyers?: Hi
         {buyers.length > 0 && <Source>ক্রেতাদের দাম: মাঝামাঝি</Source>}
         {official.length > 0 && <Source official>সরকারি দাম: কম থেকে বেশি</Source>}
       </figcaption>
-      <ChartContainer config={CONFIG} initialDimension={{ width: 340, height: 288 }} className="aspect-auto h-72 w-full text-[13px]">
-        <ComposedChart data={rows} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
-          <CartesianGrid vertical={false} />
-          <XAxis dataKey="t" type="number" domain={["dataMin", "dataMax"]} ticks={days} tickFormatter={dayOf}
-            tick={{ fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} tickMargin={10} minTickGap={24} interval="preserveStartEnd" />
-          <YAxis domain={[ticks[0], ticks[ticks.length - 1]]} ticks={ticks} tickFormatter={(v: number) => num(v, 1)}
-            tick={{ fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} tickMargin={8} width={16 + 8 * Math.max(...ticks.map((t) => num(t, 1).length))} />
-          <ChartTooltip content={
-            <ChartTooltipContent className="px-3 py-2 text-sm"
-              labelFormatter={(_, payload) => dayOf(payload[0].payload.t)}
-              formatter={(_, name, item) => <Reading row={item.payload as Row} official={name === "official"} />} />
-          } />
-          {series.map(({ key }) => (
-            <Area key={`${key}Range`} dataKey={`${key}Range`} type="monotone" fill={`var(--color-${key})`} fillOpacity={0.18}
-              stroke="none" connectNulls activeDot={false} tooltipType="none" isAnimationActive={false} />
-          ))}
-          {series.map(({ key, count }) => (
-            <Line key={key} dataKey={key} type="monotone" stroke={`var(--color-${key})`} strokeWidth={2} connectNulls
-              // Few points are shown as they are, so nobody reads a line where there were only two prices.
-              dot={count <= 12 && { r: 3.5, fill: `var(--color-${key})`, stroke: "var(--card)", strokeWidth: 1.5 }}
-              activeDot={{ r: 5, stroke: "var(--card)", strokeWidth: 2 }} isAnimationActive={false} />
-          ))}
-        </ComposedChart>
-      </ChartContainer>
+      <Plot rows={rows} ticks={ticks} days={days} buyers={buyers.length} official={official.length} />
       <details className="mt-2">
         <summary className="w-fit py-2.5 text-[15px] font-medium text-primary">দিন ধরে তালিকা</summary>
         <div className="max-h-80 overflow-auto">
@@ -123,17 +93,5 @@ export function HistoryChart({ buyers = [], official = [], unit }: { buyers?: Hi
         </div>
       </details>
     </figure>
-  );
-}
-
-function Reading({ row: { b, o }, official }: { row: Row; official: boolean }) {
-  return (
-    <div className="flex w-full items-baseline justify-between gap-5">
-      <Source official={official} className="text-muted-foreground">{official ? CONFIG.official.label : CONFIG.buyers.label}</Source>
-      <span className="text-right">
-        <b className="font-semibold tabular-nums">{official ? takaRange(o!.low, o!.high) : taka(b!.median)}</b>
-        {!official && <span className="block text-xs text-muted-foreground">{b!.low !== b!.high && `${takaRange(b!.low, b!.high)}, `}{num(b!.reports)}টি দাম</span>}
-      </span>
-    </div>
   );
 }

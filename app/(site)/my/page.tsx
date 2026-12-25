@@ -1,19 +1,20 @@
 import { PlusIcon } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { MyList, MyListLoading } from "@/components/my-list";
 import { PageHeader } from "@/components/page-header";
+import { QuickLink } from "@/components/quick-link";
 import { buttonVariants } from "@/components/ui/button";
+import { today } from "@/lib/cache";
 import { hasDevice, listDistricts, listProducts } from "@/lib/db";
-import { dhakaToday } from "@/lib/format";
+
 
 export const metadata: Metadata = { title: "আমার দেওয়া দাম" };
 
 export default function Page() {
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="আমার দেওয়া দাম" action={<Link href="/add" className={buttonVariants({ className: "max-sm:hidden" })}><PlusIcon aria-hidden />দাম দিন</Link>}>
+      <PageHeader title="আমার দেওয়া দাম" action={<QuickLink href="/add" className={buttonVariants({ className: "max-sm:hidden" })}><PlusIcon aria-hidden />দাম দিন</QuickLink>}>
         এই ডিভাইস থেকে যেগুলো দিয়েছেন। ভুল হলে মুছে আবার দিন।
       </PageHeader>
       <Suspense fallback={<MyListLoading />}><Mine /></Suspense>
@@ -22,6 +23,7 @@ export default function Page() {
 }
 
 async function Mine() {
-  const [products, districts, known] = await Promise.all([listProducts(), listDistricts(), hasDevice()]);
-  return <MyList products={products} districts={districts} today={dhakaToday()} known={known} />;
+  const known = await hasDevice();
+  const [products, districts, day] = await Promise.all([listProducts(), listDistricts(), today()]);
+  return <MyList products={products} districts={districts} today={day} known={known} />;
 }

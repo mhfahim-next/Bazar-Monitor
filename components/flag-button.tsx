@@ -5,12 +5,14 @@ import { useState } from "react";
 import { flagReportAction } from "@/app/actions";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { useLeave } from "@/lib/use-leave";
 import { useSubmit } from "@/lib/use-submit";
 import { CaptchaBox, ErrorNote } from "./captcha-box";
 
 export function FlagButton({ id, what }: { id: number; what: string }) {
   const [open, setOpen] = useState(false);
   const [sent, setSent] = useState(false);
+  useLeave(() => setOpen(false));
   const { box, error, setError, asked, pending, run } = useSubmit();
   if (sent) return <span className="text-sm text-muted-foreground" role="status">জানানো হয়েছে</span>;
   return (

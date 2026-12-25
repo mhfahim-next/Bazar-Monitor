@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { Waiting } from "@/components/admin/parts";
 import { Visitors } from "@/components/admin/visitors";
@@ -17,6 +18,7 @@ export default function Page() {
 }
 
 async function Content() {
+  await connection();
   const [products, districts] = await Promise.all([listProducts(), listDistricts()]);
   return <Visitors products={products} districts={districts} />;
 }

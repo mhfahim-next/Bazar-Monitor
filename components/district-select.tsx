@@ -8,8 +8,8 @@ import {
   Combobox, ComboboxCollection, ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem,
   ComboboxLabel, ComboboxList, ComboboxTrigger,
 } from "@/components/ui/combobox";
-import { DISTRICT_COOKIE } from "@/lib/config";
 import { searchKey } from "@/lib/format";
+import { rememberDistrict } from "@/lib/place";
 import type { District } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -58,10 +58,6 @@ export function DistrictCombobox({ districts, value, onChange, withAll, placehol
     </Combobox>
   );
 }
-
-export const rememberDistrict = (id: string) => {
-  document.cookie = `${DISTRICT_COOKIE}=${id}; path=/; max-age=31536000; samesite=lax`;
-};
 
 /** The page-level filter: picking a district reloads the page's numbers for it. */
 export function DistrictSelect({ districts, value }: { districts: District[]; value: string | null }) {

@@ -1,11 +1,12 @@
 "use client";
 
 import { CircleCheckIcon } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { sendMessageAction } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useLeave } from "@/lib/use-leave";
 import { useSubmit } from "@/lib/use-submit";
 import { CaptchaBox, ErrorNote } from "./captcha-box";
 
@@ -16,6 +17,9 @@ export function ContactForm() {
   const [name, setName] = useState("");
   const [contact, setContact] = useState("");
   const [sent, setSent] = useState(false);
+  // A page that was left stays in the document, so fixed ids could name a field of that one.
+  const id = useId();
+  useLeave(() => setSent(false));
   const { box, error, setError, asked, pending, run } = useSubmit();
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,18 +39,18 @@ export function ContactForm() {
   return (
     <form onSubmit={submit} noValidate className="grid gap-5">
       <div>
-        <label htmlFor="message" className={label}>আপনার কথা</label>
-        <Textarea id="message" required maxLength={2000} value={message} onChange={(e) => setMessage(e.target.value)}
+        <label htmlFor={`${id}message`} className={label}>আপনার কথা</label>
+        <Textarea id={`${id}message`} required maxLength={2000} value={message} onChange={(e) => setMessage(e.target.value)}
           placeholder="ভুল দাম, নতুন কিছু চাওয়া, বা অন্য যেকোনো কথা" className="min-h-36 rounded-xl px-3.5 py-3 md:text-base" />
       </div>
       <div className="grid gap-5 sm:grid-cols-2 sm:gap-4">
         <div>
-          <label htmlFor="name" className={label}>নাম <Optional /></label>
-          <Input id="name" autoComplete="name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
+          <label htmlFor={`${id}name`} className={label}>নাম <Optional /></label>
+          <Input id={`${id}name`} autoComplete="name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
         </div>
         <div>
-          <label htmlFor="contact" className={label}>ফোন বা ইমেইল <Optional /></label>
-          <Input id="contact" autoComplete="email" maxLength={120} value={contact} onChange={(e) => setContact(e.target.value)} />
+          <label htmlFor={`${id}contact`} className={label}>ফোন বা ইমেইল <Optional /></label>
+          <Input id={`${id}contact`} autoComplete="email" maxLength={120} value={contact} onChange={(e) => setContact(e.target.value)} />
         </div>
       </div>
       <CaptchaBox box={box} asked={asked} />

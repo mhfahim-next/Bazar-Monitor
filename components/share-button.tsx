@@ -5,10 +5,12 @@ import { useCallback, useEffect, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { type Card, drawCard } from "@/lib/share-card";
+import { useLeave } from "@/lib/use-leave";
 
 export function ShareButton({ card, path }: { card: Card; path: string }) {
   const [open, setOpen] = useState(false);
   const make = useCallback(() => drawCard(card), [card]);
+  useLeave(() => setOpen(false));
   return (
     <>
       <Button type="button" variant="outline" className="bg-card" onClick={() => setOpen(true)}><Share2Icon aria-hidden />শেয়ার</Button>
