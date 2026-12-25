@@ -9,5 +9,5 @@ export function CaptchaBox({ box, asked }: { box: React.Ref<HTMLDivElement>; ask
 }
 
 export function ErrorNote({ children }: { children: string }) {
-  return children ? <p className="rounded-xl bg-[#fcebe9] px-4 py-3 text-left font-medium text-[#8f1d16]" role="alert">{children}</p> : null;
+  return children ? <p className="rounded-xl bg-rise-soft px-4 py-3 text-left font-medium text-rise" role="alert">{children}</p> : null;
 }

@@ -1,11 +1,12 @@
 "use server";
 
-import { deleteMyReport, flagReport, listMarkets, myReports, requestProduct, submitPrice } from "@/lib/db";
-import type { MyReport, PriceInput } from "@/lib/types";
+import { deleteMyReport, flagReport, listMarkets, myReports, requestProduct, sendMessage, submitPrice } from "@/lib/db";
+import type { Message, MyReport, PriceInput } from "@/lib/types";
 
 const MESSAGES: Record<string, string> = {
   NOT_SIGNED_IN: "সংযোগ করা যায়নি। পেজটা রিফ্রেশ করে আবার চেষ্টা করুন।",
   UNKNOWN_PRODUCT: "পণ্যটা তালিকায় নেই। অন্য একটা বেছে নিন।",
+  UNKNOWN_KIND: "এই ধরনটা তালিকায় নেই। অন্য একটা বেছে নিন।",
   UNKNOWN_UNIT: "এই পণ্য এই হিসাবে নেওয়া হয় না। অন্য হিসাব বেছে নিন।",
   UNKNOWN_DISTRICT: "জেলা বেছে নিন।",
   BAD_NUMBER: "পরিমাণ আর দাম সংখ্যায় লিখুন।",
@@ -18,6 +19,8 @@ const MESSAGES: Record<string, string> = {
   FLAG_LIMIT: "আজকের মতো ২০টা দাম জানানো হয়ে গেছে। কাল আবার জানান।",
   BAD_NAME: "শুধু পণ্যের নাম লিখুন, ২ থেকে ৬০ অক্ষরে। ফোন নম্বর বা লিংক দেওয়া যাবে না।",
   REQUEST_LIMIT: "আজকের মতো ৫টা পণ্যের নাম পাঠানো হয়ে গেছে। কাল আবার পাঠান।",
+  BAD_MESSAGE: "বার্তাটা ১০ থেকে ২০০০ অক্ষরের মধ্যে লিখুন।",
+  MESSAGE_LIMIT: "আজকের মতো ৫টা বার্তা পাঠানো হয়ে গেছে। কাল আবার পাঠান।",
 };
 
 type Result = { error?: string };
@@ -41,6 +44,9 @@ export async function flagReportAction(id: number): Promise<Result> {
 }
 export async function requestProductAction(name: string): Promise<Result> {
   return attempt(() => requestProduct(name), "নামটা পাঠানো যায়নি। একটু পরে আবার চেষ্টা করুন।");
+}
+export async function sendMessageAction(m: Message): Promise<Result> {
+  return attempt(() => sendMessage(m), "বার্তা পাঠানো যায়নি। একটু পরে আবার চেষ্টা করুন।");
 }
 
 /** Market names others in this district have used, offered while typing. */

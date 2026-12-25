@@ -70,7 +70,7 @@ function Row({ product: p, day, last, onSaved, onDeleted, onError }: {
   };
   return (
     <li>
-      <form onSubmit={save} className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-2.5">
+      <form onSubmit={save} className="flex flex-wrap items-center gap-3 rounded-2xl bg-card shadow-xs border p-2.5">
         <ProductIcon id={p.picture} category={p.category_id} className="size-11" />
         <div className="min-w-40 flex-1">
           <p className="font-semibold">{p.name_bn} <span className="text-sm font-normal text-muted-foreground">প্রতি {p.unit_bn}</span></p>

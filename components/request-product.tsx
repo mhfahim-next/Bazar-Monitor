@@ -19,7 +19,7 @@ export function RequestProduct({ suggestion }: { suggestion: string }) {
     run(() => requestProductAction(n), () => { setSent(n); setTyped(""); });
   };
   return (
-    <section className="grid gap-3 rounded-2xl border bg-card p-4">
+    <section className="grid gap-3 rounded-2xl bg-card shadow-xs border p-4">
       <div>
         <h2 className="text-lg font-semibold">পণ্যটা তালিকায় নেই?</h2>
         <p className="text-muted-foreground">নাম লিখে পাঠান, দেখে যোগ করা হবে।</p>

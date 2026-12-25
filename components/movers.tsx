@@ -22,8 +22,8 @@ export function Movers({ products, prices, at }: { products: Product[]; prices: 
   return (
     <section aria-label="গত সপ্তাহের চেয়ে দামের বদল" className="grid gap-3 sm:grid-cols-2">
       {groups.map((g) => (
-        <div key={g.title} className="min-w-0 rounded-2xl border bg-card p-3.5">
-          <h2 className="font-bold">{g.title} <span className="text-sm font-normal text-muted-foreground">গত সপ্তাহের চেয়ে</span></h2>
+        <div key={g.title} className="min-w-0 rounded-2xl bg-card p-3.5 shadow-xs border">
+          <h2 className="font-semibold">{g.title} <span className="text-sm font-normal text-muted-foreground">গত সপ্তাহের চেয়ে</span></h2>
           <ul className="-mx-3.5 mt-2 flex gap-2 overflow-x-auto px-3.5 [scrollbar-width:none] sm:flex-wrap">
             {g.rows.map(({ o, p }) => (
               <li key={`${o.product_id} ${o.unit_bn}`} className="shrink-0">

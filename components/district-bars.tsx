@@ -36,7 +36,7 @@ export function DistrictBars({ rows, districts, product, unit, current }: {
               <span className="group-hover:underline group-aria-[current]:font-bold">{districts.find((d) => d.id === r.district_id)?.name_bn}</span>
               <span className="col-span-3 row-start-2 sm:col-span-1 sm:row-start-auto">
                 <span style={{ width: `${(r.median / max) * 100}%` }}
-                  className="block h-3 rounded-r bg-[#a9cdbb] group-hover:bg-[#86b79f] group-aria-[current]:bg-primary" />
+                  className="block h-3 rounded-r bg-chart-1/35 group-hover:bg-chart-1/60 group-aria-[current]:bg-chart-1" />
               </span>
               <b className="text-right tabular-nums">{taka(r.median)}</b>
               <span className="text-right text-sm text-muted-foreground tabular-nums">{num(r.reports)}টি</span>

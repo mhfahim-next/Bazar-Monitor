@@ -22,10 +22,10 @@ export function InstallApp() {
   }, []);
   if (event) {
     return (
-      <Button variant="outline" className="mb-4 bg-card text-foreground" onClick={() => event.prompt().then(() => setEvent(null))}>
+      <Button variant="outline" className="justify-self-start bg-card" onClick={() => event.prompt().then(() => setEvent(null))}>
         <SmartphoneIcon aria-hidden />ফোনে অ্যাপের মতো বসান
       </Button>
     );
   }
-  return iphone ? <p className="mb-3">অ্যাপের মতো রাখতে Safari-র শেয়ার বোতাম চেপে “Add to Home Screen” বেছে নিন।</p> : null;
+  return iphone ? <p className="text-sm text-muted-foreground">অ্যাপের মতো রাখতে Safari-র শেয়ার বোতাম চেপে “Add to Home Screen” বেছে নিন।</p> : null;
 }

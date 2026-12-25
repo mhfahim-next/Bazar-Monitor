@@ -7,6 +7,8 @@ export type Product = {
   picture: string;
 };
 type Spread = { median: number; low: number; high: number; reports: number };
+/** What a history chart draws. An official price has only a lowest and a highest. */
+export type ChartDay = { day: string; low: number; high: number; median?: number; reports?: number };
 export type Overview = {
   product_id: string; unit_bn: string; median: number | null; low: number | null; high: number | null;
   reports: number; prev_median: number | null; last_price: number | null; last_on: string | null;
@@ -17,21 +19,38 @@ export type HistoryDay = Spread & { day: string };
 export type RecentReport = {
   id: number; product_id: string; district_id: string; market_name: string | null;
   unit_bn: string; unit_price: number; bought_on: string;
+  /** Missing until 20261225000005_kinds.sql has run. */
+  kind_bn?: string | null;
 };
 export type MyReport = RecentReport & { quantity: number; total_price: number };
+/** A sort of one product, with the department's own number and name for it. */
+export type Kind = { id: number; product_id: string; name_bn: string };
+export type KindPrice = { kind: number; name_bn: string; median: number; reports: number };
 export type PriceInput = {
-  product: string; unit: string; district: string; quantity: number; total: number; boughtOn: string; market: string;
+  product: string; kind: number | null; unit: string; district: string; quantity: number; total: number; boughtOn: string; market: string;
 };
 export type MarketPrice = Spread & { market_name: string };
 export type OfficialPrice = { product_id: string; unit_bn: string; low: number; high: number; on_date: string };
 /** From the Department of Agricultural Marketing, under its own name for the good. */
-export type GovPrice = OfficialPrice & { name: string };
-export type GovPrices = { prices: GovPrice[]; failed: boolean };
+export type GovPrice = OfficialPrice & { good: number; name: string };
+/** A saved day. Each good is [its number, its unit's number, lowest, highest]. */
+export type GovDay = { on_date: string; goods: [number, number, number, number][] };
+export type GovStatus = {
+  ran_at: string | null; error: string | null; first_day: string | null; last_day: string | null; days: number;
+  /** Place-days never asked for yet. */
+  waiting: number;
+};
+/** `before` holds older prices to compare with: of a week earlier, or of the day before. */
+export type GovPrices = { prices: GovPrice[]; before: GovPrice[]; failed: boolean };
 /** Every kind of a product together, from the cheapest to the dearest. */
-export type GovSummary = OfficialPrice;
+export type GovSummary = OfficialPrice & { trend: GovTrend | null };
+/** The middle price now and on an earlier day, counting only the kinds that have both. */
+export type GovTrend = { now: number; before: number; since: string };
 
 export type AdminReport = MyReport & { flags: number; usual: number | null; hidden: boolean };
 export type AdminRequest = { key: string; name: string; people: number; last_on: string };
+export type Message = { message: string; name: string; contact: string };
+export type AdminMessage = { id: number; name: string | null; contact: string | null; message: string; sent_on: string };
 export type AdminProduct = {
   id: string; name_bn: string; category_id: string; picture: string; active: boolean;
   unit_bn: string; typical: number; min_price: number; max_price: number;

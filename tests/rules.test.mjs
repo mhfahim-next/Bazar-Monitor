@@ -14,10 +14,10 @@ before(async () => {
   await db.query("insert into auth.users values ($1), ($2)", [A, B]);
 });
 
-const submit = (user, { product = "alu", district = "dhaka", qty = 1, total = 30, ago = 0, market = null, unit = null } = {}) =>
+const submit = (user, { product = "alu", district = "dhaka", qty = 1, total = 30, ago = 0, market = null, unit = null, kind = null } = {}) =>
   as("authenticated", user,
-    "select public.submit_price($1,$2,$3,$4, public.bd_today() - $5::int, $6, $7) as id",
-    [product, district, qty, total, ago, market, unit]).then((r) => r[0].id);
+    "select public.submit_price($1,$2,$3,$4, public.bd_today() - $5::int, $6, $7, $8) as id",
+    [product, district, qty, total, ago, market, unit, kind]).then((r) => r[0].id);
 
 test("reference data is complete", async () => {
   assert.equal((await as("anon", null, "select * from public.list_districts()")).length, 64);
@@ -105,7 +105,7 @@ test("prices from before units existed keep the usual unit", async () => {
 test("public results never carry a user id", async () => {
   const [row] = await as("anon", null, "select * from public.recent_reports()");
   assert.deepEqual(Object.keys(row).sort(),
-    ["bought_on", "district_id", "id", "market_name", "product_id", "unit_bn", "unit_price"]);
+    ["bought_on", "district_id", "id", "kind_bn", "market_name", "product_id", "unit_bn", "unit_price"]);
 });
 
 test("people see and delete only their own reports", async () => {

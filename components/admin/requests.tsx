@@ -16,10 +16,10 @@ export function Requests({ today, onLost, onAdd }: { today: string; onLost: () =
   return (
     <>
       <ErrorNote>{error}</ErrorNote>
-      {!rows.length && <p className="rounded-2xl border bg-card px-6 py-10 text-center">নতুন কোনো পণ্যের অনুরোধ নেই।</p>}
+      {!rows.length && <p className="rounded-2xl bg-card shadow-xs border px-6 py-10 text-center">নতুন কোনো পণ্যের অনুরোধ নেই।</p>}
       <ul className="grid gap-2.5">
         {rows.map((r) => (
-          <li key={r.key} className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-3.5">
+          <li key={r.key} className="flex flex-wrap items-center gap-3 rounded-2xl bg-card shadow-xs border p-3.5">
             <div className="min-w-40 flex-1 wrap-anywhere">
               <p className="text-lg font-semibold">{r.name}</p>
               <p className="text-sm text-muted-foreground">{num(r.people)} জন চেয়েছেন, শেষবার {relativeDay(r.last_on, today)}</p>

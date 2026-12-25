@@ -42,7 +42,7 @@ export function Products({ listed, suggestion, onLost }: { listed: Product[]; su
           {shown.map((r, i) => {
             const key = `${r.id} ${r.unit_bn}`;
             return (
-              <li key={key} className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-2.5">
+              <li key={key} className="flex flex-wrap items-center gap-3 rounded-2xl bg-card shadow-xs border p-2.5">
                 <ProductIcon id={r.picture} category={r.category_id} className="size-11" />
                 <div className="min-w-36 flex-1">
                   <p className="font-semibold">{r.name_bn} {!r.active && <span className="text-sm font-normal text-destructive">লুকানো</span>}</p>
@@ -92,7 +92,7 @@ function AddForm({ listed, suggestion, run, onAdded }: {
   };
 
   return (
-    <form onSubmit={submit} className="grid gap-4 rounded-2xl border bg-card p-5">
+    <form onSubmit={submit} className="grid gap-4 rounded-2xl bg-card shadow-xs border p-5">
       <h2 className="text-xl font-bold">নতুন পণ্য যোগ করুন</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className={FIELD}>বাংলা নাম<Input required maxLength={40} value={f.nameBn} onChange={set("nameBn")} /></label>

@@ -45,6 +45,7 @@ export async function solveCaptcha(box: HTMLElement, onAsk: () => void): Promise
         sitekey: TURNSTILE_SITE_KEY,
         appearance: "interaction-only",
         size: "flexible",
+        theme: document.documentElement.classList.contains("dark") ? "dark" : "light",
         retry: "never",
         callback: resolve,
         "error-callback": fail,

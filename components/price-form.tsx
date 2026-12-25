@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheckIcon } from "lucide-react";
+import { ChevronDownIcon, CircleCheckIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { marketsAction, submitPriceAction } from "@/app/actions";
@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addDays, parseNumber, taka } from "@/lib/format";
-import type { District, Overview, Product } from "@/lib/types";
+import type { District, Kind, Overview, Product } from "@/lib/types";
 import { amountsFor, entryUnits, priceIn } from "@/lib/units";
 import { useSubmit } from "@/lib/use-submit";
 import { CaptchaBox, ErrorNote } from "./captcha-box";
@@ -17,13 +17,18 @@ import { DistrictCombobox, rememberDistrict } from "./district-select";
 import { ProductIcon } from "./product-icon";
 import { RequestProduct } from "./request-product";
 import { SearchBox, matchProducts } from "./search-box";
+import { cn } from "@/lib/utils";
 
-export function PriceForm({ products, districts, prices, today, initialProduct, initialUnit, initialDistrict }: {
-  products: Product[]; districts: District[]; prices: Overview[]; today: string;
-  initialProduct: string | null; initialUnit: string | null; initialDistrict: string | null;
+const DONT_KNOW = "?";
+
+export function PriceForm({ products, kinds, districts, prices, today, initialProduct, initialUnit, initialKind, initialDistrict }: {
+  products: Product[]; kinds: Kind[]; districts: District[]; prices: Overview[]; today: string;
+  initialProduct: string | null; initialUnit: string | null; initialKind: number | null; initialDistrict: string | null;
 }) {
   const [productId, setProductId] = useState(initialProduct);
   const [unitLabel, setUnitLabel] = useState(initialUnit);
+  // A kind's number as text, DONT_KNOW, or empty while nothing is picked.
+  const [kind, setKind] = useState(initialKind ? String(initialKind) : "");
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState("all");
   const [amount, setAmount] = useState<number | null>(1);
@@ -36,6 +41,7 @@ export function PriceForm({ products, districts, prices, today, initialProduct, 
   const [markets, setMarkets] = useState<string[]>([]);
   const { box, error, setError, asked, pending, run } = useSubmit();
   const totalRef = useRef<HTMLInputElement>(null);
+  const kindRef = useRef<HTMLSelectElement>(null);
 
   // Offering known names keeps one market from being written five ways.
   useEffect(() => {
@@ -46,6 +52,7 @@ export function PriceForm({ products, districts, prices, today, initialProduct, 
   }, [district]);
 
   const product = products.find((p) => p.id === productId);
+  const choices = kinds.filter((k) => k.product_id === productId);
   const units = product ? entryUnits(product) : [];
   const sold = units.find((u) => u.label === unitLabel) ?? units[0];
   const quantity = (amount ?? parseNumber(custom)) * (sold?.per ?? 1);
@@ -56,18 +63,19 @@ export function PriceForm({ products, districts, prices, today, initialProduct, 
   const matches = matchProducts(products, query, cat);
 
   const choose = (id: string | null) => {
-    setProductId(id); setUnitLabel(null); setQuery(""); setAmount(1); setCustom(""); setTotal(""); setError("");
-    if (id) { setSaved(""); setTimeout(() => totalRef.current?.focus()); }
+    setProductId(id); setUnitLabel(null); setKind(""); setQuery(""); setAmount(1); setCustom(""); setTotal(""); setError("");
+    if (id) { setSaved(""); setTimeout(() => (kindRef.current ?? totalRef.current)?.focus()); }
   };
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!product) return setError("কী কিনেছেন বেছে নিন।");
+    if (choices.length && !kind) return setError("কোন ধরনের কিনেছেন বেছে নিন। জানা না থাকলে “জানি না” দিন।");
     if (!(quantity > 0)) return setError("কতটুকু কিনেছেন লিখুন।");
     if (!(paid > 0)) return setError("মোট কত টাকা দিয়েছেন লিখুন।");
     if (!district) return setError("কোন জেলায় কিনেছেন বেছে নিন।");
     run(
-      () => submitPriceAction({ product: product.id, unit: sold.unit, district, quantity, total: paid, boughtOn: day, market }),
+      () => submitPriceAction({ product: product.id, kind: choices.find((k) => String(k.id) === kind)?.id ?? null, unit: sold.unit, district, quantity, total: paid, boughtOn: day, market }),
       () => {
         rememberDistrict(district);
         choose(null);
@@ -77,12 +85,12 @@ export function PriceForm({ products, districts, prices, today, initialProduct, 
     );
   };
 
-  const label = "mb-2 block text-lg font-semibold";
+  const label = "mb-2 block font-semibold";
   const amounts = product ? amountsFor(sold.label, product.category_id) : [];
   const yesterday = addDays(today, -1);
 
   return (
-    <form className="grid gap-6" onSubmit={submit} noValidate>
+    <form className={cn("grid gap-6", product && "rounded-2xl bg-card p-5 shadow-xs border sm:p-7")} onSubmit={submit} noValidate>
       {saved && (
         <div className="flex gap-3 rounded-2xl bg-secondary p-4 text-secondary-foreground" role="status">
           <CircleCheckIcon className="mt-0.5 size-6 shrink-0" aria-hidden />
@@ -95,8 +103,8 @@ export function PriceForm({ products, districts, prices, today, initialProduct, 
       )}
 
       {product ? (
-        <div className="flex items-center gap-4 rounded-2xl border bg-card p-3 pr-4">
-          <ProductIcon id={product.picture} category={product.category_id} className="size-18" />
+        <div className="flex items-center gap-4 border-b pb-5">
+          <ProductIcon id={product.picture} category={product.category_id} className="size-16" />
           <p className="flex-1 text-2xl leading-tight font-bold">{product.name_bn}</p>
           <Button type="button" variant="outline" onClick={() => choose(null)}>বদলান</Button>
         </div>
@@ -111,7 +119,7 @@ export function PriceForm({ products, districts, prices, today, initialProduct, 
                 {matches.filter((p) => p.category_id === c.id).map((p) => (
                   <li key={p.id}>
                     <button type="button" onClick={() => choose(p.id)}
-                      className="flex size-full flex-col items-center gap-1.5 rounded-2xl border bg-card p-2 pb-2.5 text-center leading-tight font-medium outline-none hover:border-primary focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/40">
+                      className="flex size-full flex-col items-center gap-1.5 rounded-xl border bg-card p-2 pb-2.5 shadow-xs transition-shadow hover:shadow-md text-center leading-tight font-medium outline-none hover:border-primary focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/40">
                       <ProductIcon id={p.picture} category={p.category_id} className="h-18 w-full sm:h-28" />
                       <span className="my-auto">{p.name_bn}</span>
                     </button>
@@ -127,6 +135,21 @@ export function PriceForm({ products, districts, prices, today, initialProduct, 
 
       {product && (
         <>
+          {choices.length > 0 && (
+            <div>
+              <label htmlFor="kind" className={label}>কোন ধরনের?</label>
+              <div className="relative">
+                <select id="kind" ref={kindRef} value={kind} onChange={(e) => { setKind(e.target.value); setError(""); }}
+                  className={cn("h-12 w-full appearance-none truncate rounded-full border border-input bg-card pr-11 pl-4 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40", !kind && "text-muted-foreground")}>
+                  <option value="" disabled>ধরন বেছে নিন</option>
+                  {choices.map((k) => <option key={k.id} value={k.id}>{k.name_bn}</option>)}
+                  <option value={DONT_KNOW}>জানি না</option>
+                </select>
+                <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-4 size-4.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              </div>
+            </div>
+          )}
+
           {units.length > 1 && (
             <div role="group" aria-labelledby="unit-label">
               <p id="unit-label" className={label}>কী হিসাবে কিনলেন?</p>
@@ -173,7 +196,7 @@ export function PriceForm({ products, districts, prices, today, initialProduct, 
               <DistrictCombobox id="district" districts={districts} value={district || null} onChange={setDistrict} className="h-12 w-full" />
             </div>
             <div>
-              <label htmlFor="market" className={label}>বাজারের নাম <span className="text-sm font-normal text-muted-foreground">না দিলেও চলবে</span></label>
+              <label htmlFor="market" className={label}>বাজারের নাম <span className="text-sm font-normal text-muted-foreground">(না দিলেও চলবে)</span></label>
               <Input id="market" list="markets" autoComplete="off" maxLength={60} value={market} onChange={(e) => setMarket(e.target.value)} placeholder="যেমন কারওয়ান বাজার" />
               <datalist id="markets">{markets.map((m) => <option key={m} value={m} />)}</datalist>
             </div>

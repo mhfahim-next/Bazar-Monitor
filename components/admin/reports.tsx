@@ -44,16 +44,16 @@ function Rows({ kind, products, districts, today, onLost }: {
   return (
     <>
       <ErrorNote>{error}</ErrorNote>
-      {!rows.length && <p className="rounded-2xl border bg-card px-6 py-10 text-center">{EMPTY[kind]}</p>}
+      {!rows.length && <p className="rounded-2xl bg-card shadow-xs border px-6 py-10 text-center">{EMPTY[kind]}</p>}
       <ul className="grid gap-2.5">
         {rows.map((r) => {
           const p = products.find((x) => x.id === r.product_id);
           return (
-            <li key={r.id} className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-3">
+            <li key={r.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-card shadow-xs border p-3">
               {p && <ProductIcon id={p.picture} category={p.category_id} />}
               <div className="min-w-48 flex-1 wrap-anywhere">
                 <p className="text-lg leading-tight font-semibold">{p?.name_bn ?? r.product_id} <b className="tabular-nums">{taka(r.unit_price)}</b><span className="text-sm font-normal text-muted-foreground">/{r.unit_bn}</span></p>
-                <p className="text-sm text-muted-foreground">{placeOf(r, districts)} · {relativeDay(r.bought_on, today)} · {num(r.quantity, 3)} {r.unit_bn}, মোট {taka(r.total_price)}</p>
+                <p className="text-sm text-muted-foreground">{r.kind_bn && `${r.kind_bn} · `}{placeOf(r, districts)} · {relativeDay(r.bought_on, today)} · {num(r.quantity, 3)} {r.unit_bn}, মোট {taka(r.total_price)}</p>
                 <p className="text-sm">
                   {r.usual !== null && <>সাধারণত {taka(r.usual)}। </>}
                   {r.flags > 0 && <b className="text-destructive">{num(r.flags)} জন ভুল বলেছেন। </b>}

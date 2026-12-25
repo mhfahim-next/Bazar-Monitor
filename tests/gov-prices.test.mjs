@@ -19,8 +19,8 @@ test("every matched product and district exists, and no official good is used tw
 
 test("prices are kept exactly as published, in the department's unit", () => {
   assert.deepEqual(readGovRows([row(897, "165", "175.50"), row(682, "42", "45", 5)], "2026-12-24"), [
-    { id: 897, product_id: "pangash", name: "পাংগাস- ছোট", unit_bn: "কেজি", low: 165, high: 175.5, on_date: "2026-12-24" },
-    { id: 682, product_id: "dim", name: "ডিম ফার্ম- লাল", unit_bn: "হালি", low: 42, high: 45, on_date: "2026-12-24" },
+    { good: 897, product_id: "pangash", name: "পাংগাস- ছোট", unit_bn: "কেজি", low: 165, high: 175.5, on_date: "2026-12-24" },
+    { good: 682, product_id: "dim", name: "ডিম ফার্ম- লাল", unit_bn: "হালি", low: 42, high: 45, on_date: "2026-12-24" },
   ]);
   // The national average has other field names and no unit.
   const [avg] = readGovRows([{ commodity_id: 818, a_r_lowestPrice: "190.10", a_r_howestPrice: "192.00" }], "2026-12-24");
@@ -36,8 +36,21 @@ test("typing mistakes, empty prices and unknown goods are left out", () => {
 
 test("each good keeps its newest price", () => {
   const days = [readGovRows([row(897, "165", "175")], "2026-12-24"), readGovRows([row(896, "190", "200"), row(897, "1", "2")], "2026-12-23")];
-  assert.deepEqual(newestOfEach(days).map((p) => [p.name, p.low, p.on_date]),
-    [["পাংগাস- ছোট", 165, "2026-12-24"], ["পাংগাস- বড়", 190, "2026-12-23"]]);
+  assert.deepEqual(newestOfEach(days).map((p) => [p.name.normalize("NFC"), p.low, p.on_date]),
+    [["পাংগাস- ছোট", 165, "2026-12-24"], ["পাংগাস- বড়".normalize("NFC"), 190, "2026-12-23"]]);
+});
+
+test("the arrow compares only kinds that have an earlier price", () => {
+  const now = newestOfEach([readGovRows([row(897, "160", "180"), row(896, "300", "320"), row(682, "42", "44", 5)], "2026-12-24")]);
+  const before = newestOfEach([readGovRows([row(897, "140", "160"), row(682, "42", "44", 5)], "2026-12-17")]);
+  const usual = new Map([["pangash", "কেজি"], ["dim", "হালি"]]);
+  const trend = (old) => Object.fromEntries(summarise(now, usual, old).map((l) => [l.product_id, l.trend]));
+  assert.deepEqual(trend(before), {
+    pangash: { now: 170, before: 150, since: "2026-12-17" }, dim: { now: 43, before: 43, since: "2026-12-17" },
+  });
+  // The same day again, or nothing earlier: no arrow at all.
+  assert.deepEqual(trend(now), { pangash: null, dim: null });
+  assert.deepEqual(trend([]), { pangash: null, dim: null });
 });
 
 test("the list shows cheapest to dearest and never mixes units", () => {

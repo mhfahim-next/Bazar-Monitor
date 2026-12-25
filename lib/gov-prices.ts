@@ -1,6 +1,6 @@
 // The Department of Agricultural Marketing's retail prices: which of its goods are which of our products.
 // Prices are shown as published, under the department's own names and units. Nothing is converted or averaged.
-import type { GovPrice, GovSummary } from "./types";
+import type { GovDay, GovPrice, GovSummary, GovTrend } from "./types";
 
 /** The department's number for each district, by our id. */
 export const GOV_DISTRICTS: Record<string, number> = {
@@ -160,34 +160,48 @@ type Row = {
 const believable = (product: string, low: number, high: number) =>
   low > 0 && high >= low && high <= low * (product === "khejur" ? 10 : 5);
 
-export function readGovRows(rows: Row[], on_date: string): (GovPrice & { id: number })[] {
+export function readGovRows(rows: Row[], on_date: string): GovPrice[] {
   return rows.flatMap((r) => {
     const good = GOODS.get(r.commodity_id);
     const unit = UNITS[r.unit_retail ?? good?.unit ?? 0];
     const low = Number(r.r_lowestPrice ?? r.a_r_lowestPrice), high = Number(r.r_highestPrice ?? r.a_r_howestPrice);
     if (!good || !unit || !believable(good.product_id, low, high)) return [];
-    return [{ id: r.commodity_id, product_id: good.product_id, name: good.name, unit_bn: unit, low, high, on_date }];
+    return [{ good: r.commodity_id, product_id: good.product_id, name: good.name, unit_bn: unit, low, high, on_date }];
   });
 }
 
+export const readGovDay = ({ on_date, goods }: GovDay) =>
+  readGovRows(goods.map(([commodity_id, unit_retail, low, high]) =>
+    ({ commodity_id, unit_retail, r_lowestPrice: String(low), r_highestPrice: String(high) })), on_date);
+
 /** Days newest first. Each good keeps its newest price, in the order of GOV_GOODS. */
-export function newestOfEach(days: (GovPrice & { id: number })[][]): GovPrice[] {
-  const newest = new Map<number, GovPrice & { id: number }>();
-  for (const p of days.flat()) if (!newest.has(p.id)) newest.set(p.id, p);
-  return [...newest.values()]
-    .sort((a, b) => GOODS.get(a.id)!.order - GOODS.get(b.id)!.order)
-    .map(({ id: _, ...p }) => p);
+export function newestOfEach(days: GovPrice[][]): GovPrice[] {
+  const newest = new Map<number, GovPrice>();
+  for (const p of days.flat()) if (!newest.has(p.good)) newest.set(p.good, p);
+  return [...newest.values()].sort((a, b) => GOODS.get(a.good)!.order - GOODS.get(b.good)!.order);
 }
 
 /** One line per product for the list: from the cheapest kind to the dearest, in the usual unit where there is one. */
-export function summarise(prices: GovPrice[], usual: Map<string, string>): GovSummary[] {
+export function summarise(prices: GovPrice[], usual: Map<string, string>, before: GovPrice[] = []): GovSummary[] {
+  const old = new Map(before.map((p) => [p.good, p]));
   const byProduct = Map.groupBy(prices, (p) => p.product_id);
   return [...byProduct].map(([product_id, all]) => {
     const unit_bn = all.find((p) => p.unit_bn === usual.get(product_id))?.unit_bn ?? all[0].unit_bn;
     const same = all.filter((p) => p.unit_bn === unit_bn);
     return {
       product_id, unit_bn, low: Math.min(...same.map((p) => p.low)), high: Math.max(...same.map((p) => p.high)),
-      on_date: same.map((p) => p.on_date).sort()[0],
+      on_date: same.map((p) => p.on_date).sort()[0], trend: trendOf(same, old),
     };
   });
+}
+
+// Like with like: a kind that has no earlier price would otherwise look like a rise or a fall.
+function trendOf(prices: GovPrice[], old: Map<number, GovPrice>): GovTrend | null {
+  const pairs = prices.flatMap((p) => {
+    const was = old.get(p.good);
+    return was && was.unit_bn === p.unit_bn && was.on_date < p.on_date ? [{ p, was }] : [];
+  });
+  if (!pairs.length) return null;
+  const middle = (all: GovPrice[]) => all.reduce((sum, p) => sum + (p.low + p.high) / 2, 0) / all.length;
+  return { now: middle(pairs.map((x) => x.p)), before: middle(pairs.map((x) => x.was)), since: pairs.map((x) => x.was.on_date).sort()[0] };
 }

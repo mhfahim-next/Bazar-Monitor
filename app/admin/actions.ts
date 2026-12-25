@@ -1,10 +1,10 @@
 "use server";
 
 import {
-  adminAddProduct, adminCloseRequest, adminDeleteOfficial, adminProducts, adminReports, adminRequests, adminReview,
+  adminAddProduct, adminCloseMessage, adminCloseRequest, adminDeleteOfficial, adminMessages, adminProducts, adminReports, adminRequests, adminReview,
   adminSaveOfficial, adminSetActive, adminSetTypical,
 } from "@/lib/db";
-import type { AdminProduct, AdminReport, AdminRequest, NewProduct, OfficialPrice } from "@/lib/types";
+import type { AdminMessage, AdminProduct, AdminReport, AdminRequest, NewProduct, OfficialPrice } from "@/lib/types";
 
 const MESSAGES: Record<string, string> = {
   BAD_PRODUCT: "বাংলা নাম, ইংরেজি নাম, ধরন, হিসাব আর ছবি ঠিকমতো দিন। ইংরেজি নামে শুধু ইংরেজি অক্ষর ও সংখ্যা চলবে।",
@@ -34,6 +34,8 @@ export async function reportsAction(kind: string): Promise<AdminResult<AdminRepo
 export async function reviewAction(id: number, hide: boolean) { return attempt(() => done(adminReview(id, hide))); }
 export async function requestsAction(): Promise<AdminResult<AdminRequest[]>> { return attempt(adminRequests); }
 export async function closeRequestAction(key: string) { return attempt(() => done(adminCloseRequest(key))); }
+export async function messagesAction(): Promise<AdminResult<AdminMessage[]>> { return attempt(adminMessages); }
+export async function closeMessageAction(id: number) { return attempt(() => done(adminCloseMessage(id))); }
 export async function productsAction(): Promise<AdminResult<AdminProduct[]>> { return attempt(adminProducts); }
 export async function addProductAction(p: NewProduct) { return attempt(() => done(adminAddProduct(p))); }
 export async function setTypicalAction(id: string, unit: string, typical: number) { return attempt(() => done(adminSetTypical(id, unit, typical))); }

@@ -42,7 +42,7 @@ export async function drawCard(card: Card): Promise<Blob> {
     c.fillStyle = color; c.textAlign = "center"; c.fillText(text, S / 2, y);
   };
 
-  c.fillStyle = "#0f6646"; c.fillRect(0, 0, S, S);
+  c.fillStyle = "#0f7a52"; c.fillRect(0, 0, S, S);
   c.drawImage(logo, 60, 44, 76, 76);
   c.textAlign = "left"; c.fillStyle = "#ffffff"; font(46, 700); c.fillText("বাজার মনিটর", 156, 98);
   c.textAlign = "right"; font(36, 500); c.fillText(card.day, S - 60, 96);
@@ -51,7 +51,7 @@ export async function drawCard(card: Card): Promise<Blob> {
   box(S / 2 - 150, 205, 300, 300, 56, TINT[card.category] ?? "#edf1ee");
   c.drawImage(product, S / 2 - 112, 243, 224, 224);
   line(`${card.place}, ${card.name}`, 600, 68, 700, "#14211b");
-  line(card.price, 780, 190, 800, "#0f6646");
+  line(card.price, 780, 190, 800, "#0f7a52");
   line(`প্রতি ${card.unit}`, 845, 46, 500, "#55645b");
   if (card.change) line(card.change, 918, 42, 600, card.up ? "#a8231b" : "#0d4f37");
   line(`ক্রেতাদের দেওয়া দাম · ${location.host}`, 1028, 36, 500, "#ffffff");

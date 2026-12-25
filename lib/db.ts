@@ -6,7 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 import { ADMIN_COOKIE, DISTRICT_COOKIE, SUPABASE_KEY, SUPABASE_URL, isDemo } from "./config";
 import type {
-  AdminProduct, AdminReport, AdminRequest, District, DistrictPrice, HistoryDay, MarketPrice, MyReport, NewProduct, OfficialPrice,
+  AdminMessage, AdminProduct, AdminReport, AdminRequest, District, DistrictPrice, GovDay, GovStatus, HistoryDay, Kind, KindPrice, MarketPrice, Message, MyReport, NewProduct, OfficialPrice,
   Overview, PriceInput, Product, RecentReport,
 } from "./types";
 
@@ -21,7 +21,7 @@ async function publicRpc<T>(fn: string, args: Args = {}): Promise<T[]> {
   if (isDemo) return (await localRpc(fn, args, null)) as T[];
   const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
   const { data, error } = await supabase.rpc(fn, args);
-  // PGRST202: the function is not there yet, so 20261225000001_community.sql has not run. The rest of the page still works.
+  // PGRST202: the function is not there yet, so a newer migration has not run. The rest of the page still works.
   if (error?.code === "PGRST202") return [];
   if (error) throw new Error(`${fn}: ${error.message}`);
   return data as T[];
@@ -43,6 +43,10 @@ async function userRpc(fn: string, args: Args, createDevice = false): Promise<un
   }
   return sessionRpc(fn, args);
 }
+
+/** Whether this device has an account yet. It only looks at the cookie's name, so it is quick and proves nothing. */
+export const hasDevice = async () =>
+  (await cookies()).getAll().some(({ name }) => isDemo ? name === DEVICE_COOKIE : /^sb-.+-auth-token/.test(name));
 
 /** Null when nobody is signed in. `cookie` picks which of the two sessions to use. */
 async function sessionRpc(fn: string, args: Args, cookie?: string): Promise<unknown> {
@@ -98,6 +102,11 @@ export const priceHistory = async (product: string, unit: string, district: stri
 export const recentReports = async (product: string | null, district: string | null, limit = 10) =>
   withUnit(await publicRpc<RecentReport>("recent_reports", { p_product: product, p_district: district, p_limit: limit }));
 
+/** Empty until 20261225000005_kinds.sql has run: the form then does not ask for a kind. */
+export const listKinds = () => publicRpc<Kind>("list_kinds");
+export const kindPrices = (product: string, unit: string, district: string | null, days = 30) =>
+  publicRpc<KindPrice>("kind_prices", { p_product: product, p_district: district, p_days: days, p_unit: unit });
+
 export const marketPrices = async (product: string, unit: string, district: string, days = 30) =>
   publicRpc<MarketPrice>("market_prices", { p_product: product, p_district: district, p_days: days, p_unit: unit });
 export const listMarkets = async (district: string) =>
@@ -105,10 +114,18 @@ export const listMarkets = async (district: string) =>
 export const officialLatest = (product: string | null = null) =>
   publicRpc<OfficialPrice>("official_latest", { p_product: product });
 
+export const govLatest = (place: string) => publicRpc<GovDay>("gov_latest", { p_place: place });
+/** About a week before the newest prices. Empty until 20261225000004_gov_before.sql has run. */
+export const govBefore = (place: string) => publicRpc<GovDay>("gov_before", { p_place: place });
+export const govDays = (place: string, good: number, days: number) =>
+  publicRpc<GovDay>("gov_history", { p_place: place, p_good: good, p_days: days });
+/** Undefined until 20261225000002_gov_prices.sql has run. */
+export const govStatus = async () => (await publicRpc<GovStatus>("gov_status"))[0];
+
 export const submitPrice = async (p: PriceInput) => {
   const ok = await userRpc("submit_price", {
     p_product: p.product, p_district: p.district, p_quantity: p.quantity, p_total: p.total,
-    p_bought_on: p.boughtOn, p_market: p.market, ...(await unitArg(p.product, p.unit)),
+    p_bought_on: p.boughtOn, p_market: p.market, ...(p.kind !== null && { p_kind: p.kind }), ...(await unitArg(p.product, p.unit)),
   }, true);
   if (ok === null) throw new Error("NOT_SIGNED_IN");
 };
@@ -117,12 +134,17 @@ export const deleteMyReport = (id: number) => userRpc("delete_my_report", { p_id
 export const flagReport = async (id: number) => {
   if (await userRpc("flag_report", { p_id: id }, true) === null) throw new Error("NOT_SIGNED_IN");
 };
+export const sendMessage = async (m: Message) => {
+  if (await userRpc("send_message", { p_message: m.message, p_name: m.name, p_contact: m.contact }, true) === null) throw new Error("NOT_SIGNED_IN");
+};
 export const requestProduct = async (name: string) => {
   if (await userRpc("request_product", { p_name: name }, true) === null) throw new Error("NOT_SIGNED_IN");
 };
 
 export const adminReports = async (kind: string) => (await adminRpc("admin_reports", { p_kind: kind })) as AdminReport[];
 export const adminReview = (id: number, hide: boolean) => adminRpc("admin_review", { p_id: id, p_hide: hide });
+export const adminMessages = async () => (await adminRpc("admin_messages")) as AdminMessage[];
+export const adminCloseMessage = (id: number) => adminRpc("admin_close_message", { p_id: id });
 export const adminRequests = async () => (await adminRpc("admin_requests")) as AdminRequest[];
 export const adminCloseRequest = (key: string) => adminRpc("admin_close_request", { p_key: key });
 export const adminProducts = async () => (await adminRpc("admin_products")) as AdminProduct[];

@@ -13,16 +13,20 @@ import { Panel } from "@/components/panel";
 import { ProductIcon } from "@/components/product-icon";
 import { RecentList } from "@/components/recent-list";
 import { ShareButton } from "@/components/share-button";
+import { Source } from "@/components/source-dot";
 import { buttonVariants } from "@/components/ui/button";
-import { currentDistrict, districtPrices, listDistricts, listProducts, marketPrices, officialLatest, priceHistory, priceOverview, recentReports } from "@/lib/db";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { currentDistrict, districtPrices, kindPrices, listDistricts, listProducts, marketPrices, officialLatest, priceHistory, priceOverview, recentReports } from "@/lib/db";
 import { change, dayLabel, dhakaToday, num, taka, takaRange } from "@/lib/format";
-import { GOV_PAGE, govPrices } from "@/lib/gov";
+import { GOV_PAGE, govHistory, govPrices } from "@/lib/gov";
 import { GOV_GOODS } from "@/lib/gov-prices";
 import { ENOUGH, priceIn } from "@/lib/units";
+import { cn } from "@/lib/utils";
 
 const RANGES = [[30, "৩০ দিন"], [90, "৩ মাস"], [365, "১ বছর"]] as const;
+const SEGMENTS = "flex w-fit rounded-full bg-muted p-1";
 const SEGMENT =
-  "rounded-lg px-3.5 py-2 text-[15px] font-medium text-muted-foreground hover:text-foreground aria-[current]:bg-card aria-[current]:text-foreground aria-[current]:shadow-sm";
+  "rounded-full px-3.5 py-1.5 text-[15px] font-medium text-muted-foreground hover:text-foreground aria-[current]:bg-card aria-[current]:text-foreground aria-[current]:shadow-sm";
 
 const TCB = "https://tcb.gov.bd/pages/daily-rmps";
 
@@ -56,14 +60,24 @@ async function ProductView({ params, searchParams }: PageProps<"/product/[id]">)
   const place = district?.id ?? null;
   const unit = product.units.find((u) => u === query.unit) ?? product.unit_bn;
   const days = RANGES.find(([d]) => String(d) === query.days)?.[0] ?? 30;
-  const [overview, history, byDistrict, recent, markets, official, gov] = await Promise.all([
+  const [overview, history, byDistrict, recent, markets, tcbPrices, gov, kinds] = await Promise.all([
     priceOverview(place), priceHistory(id, unit, place, days), districtPrices(id, unit, 30), recentReports(id, place, 8),
-    place ? marketPrices(id, unit, place) : [], officialLatest(id), govPrices(place),
+    place ? marketPrices(id, unit, place) : [], officialLatest(id), govPrices(place), kindPrices(id, unit, place),
   ]);
   const govRows = gov?.prices.filter((g) => g.product_id === id) ?? [];
+  // The kind whose history is shown: the one picked, else the first with a price now (in the same unit if there is one), else the usual one.
+  const kind = (GOV_GOODS[id] ?? []).find(([n]) => String(n) === query.gov)?.[0] ?? (govRows.find((g) => g.unit_bn === unit) ?? govRows[0])?.good ?? GOV_GOODS[id]?.[0][0];
+  const govDays = gov && kind ? await govHistory(place, kind, days) : [];
   const now = priceIn(overview, id, unit);
-  const here = (u: string, d: number = days) => `/product/${id}?district=${place ?? "all"}&days=${d}&unit=${u}`;
-  const tcb = official.find((o) => o.unit_bn === unit);
+  const here = (u: string, d: number = days, g = query.gov ? kind : undefined) =>
+    `/product/${id}?district=${place ?? "all"}&days=${d}&unit=${u}${g ? `&gov=${g}` : ""}`;
+  const official = !!gov && !!GOV_GOODS[id];
+  const shown = govRows.find((g) => g.good === kind);
+  const kindName = shown?.name ?? GOV_GOODS[id]?.find(([n]) => n === kind)?.[2];
+  // Two prices share a chart only when they are for the same amount.
+  const officialUnit = shown?.unit_bn ?? unit;
+  const sameUnit = officialUnit === unit;
+  const tcb = tcbPrices.find((o) => o.unit_bn === unit);
   // The picture travels without its context, so it mentions a change only when several prices back it.
   const pct = now && now.reports >= ENOUGH && (now.prev_reports ?? 0) >= ENOUGH ? change(now.median, now.prev_median) : null;
   const where = district ? district.name_bn : "সারা দেশ";
@@ -74,44 +88,15 @@ async function ProductView({ params, searchParams }: PageProps<"/product/[id]">)
         <ArrowLeftIcon className="size-4" aria-hidden />দামের তালিকা
       </Link>
 
-      <div className="grid gap-5 rounded-2xl border bg-card p-5 md:grid-cols-[auto_1fr_auto] md:items-center md:gap-8 md:p-6">
-        <div className="flex items-center gap-4">
-          <ProductIcon id={product.picture} category={product.category_id} className="size-24 rounded-2xl md:size-32" />
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
+        <div className="flex items-center gap-4 sm:gap-5">
+          <ProductIcon id={product.picture} category={product.category_id} className="size-20 rounded-2xl sm:size-24" />
           <div className="grid justify-items-start gap-2">
-            <h1 className="text-3xl leading-tight font-bold sm:text-4xl">{product.name_bn}</h1>
+            <h1 className="text-3xl leading-tight font-bold sm:text-[2.75rem]">{product.name_bn}</h1>
             <DistrictSelect districts={districts} value={place} />
           </div>
         </div>
-        <div className="md:border-l md:pl-8">
-          {product.units.length > 1 && (
-            <nav aria-label="কী হিসাবে" className="mb-4 flex w-fit rounded-xl bg-muted p-1">
-              {product.units.map((u) => (
-                <Link key={u} scroll={false} aria-current={u === unit || undefined} href={here(u)} className={SEGMENT}>{u} হিসাবে</Link>
-              ))}
-            </nav>
-          )}
-          {now?.median ? (
-            <>
-              <p><strong className="text-6xl leading-none font-extrabold">{taka(now.median)}</strong> <span className="text-lg">প্রতি {unit}</span></p>
-              <p className="mt-2 mb-2 text-muted-foreground">
-                {now.low !== now.high && <>বেশির ভাগ দিয়েছেন {taka(now.low!)} থেকে {taka(now.high!)}। </>}
-                গত ৭ দিনের {num(now.reports)}টি দাম।
-              </p>
-              <Change now={now.median} before={now.prev_median} long />
-            </>
-          ) : (
-            <>
-              {now?.last_price && <p><strong className="text-6xl leading-none font-extrabold text-muted-foreground">{taka(now.last_price)}</strong> <span className="text-lg">প্রতি {unit}</span></p>}
-              <p className="mt-2 text-muted-foreground">
-                {now?.last_price ? `এটা ${dayLabel(now.last_on!)} তারিখের দাম। গত ৭ দিনে নতুন দাম আসেনি।` : `এখানকার ${product.units.length > 1 ? `${unit} হিসাবে ` : ""}দাম এখনো কেউ দেয়নি। আপনি কিনে থাকলে প্রথম দামটা দিন।`}
-              </p>
-            </>
-          )}
-        </div>
-        <Link href={`/add?product=${id}&unit=${unit}${place ? `&district=${place}` : ""}`} className={buttonVariants({ size: "lg" })}>
-          <PlusIcon aria-hidden />দাম দিন
-        </Link>
-        <div className="flex flex-wrap gap-2 border-t pt-4 md:col-span-3">
+        <div className="flex flex-wrap gap-2">
           {now?.median && (
             <ShareButton path={`/product/${id}?district=${place ?? "all"}&unit=${encodeURIComponent(unit)}`} card={{
               name: product.name_bn, picture: product.picture, category: product.category_id, place: where, unit,
@@ -123,31 +108,83 @@ async function ProductView({ params, searchParams }: PageProps<"/product/[id]">)
         </div>
       </div>
 
-      {gov && GOV_GOODS[id] && (
-        <Panel
-          title={`সরকারি দাম, ${district ? where : "সারা দেশের গড়"}`}
-          hint="কৃষি বিপণন অধিদপ্তরের খুচরা দাম, ওদের দেওয়া নামে। ক্রেতাদের দামের সঙ্গে মেশানো হয়নি।"
-          action={<a href={GOV_PAGE} target="_blank" rel="noreferrer" className="font-medium text-primary underline underline-offset-4">উৎস দেখুন</a>}
-        >
-          {govRows.length ? (
-            <ul className="divide-y">
-              {govRows.map((g) => (
-                <li key={g.name} className="flex items-baseline justify-between gap-3 py-2">
-                  <span className="min-w-0 wrap-anywhere">{g.name} <span className="text-sm text-muted-foreground">{dayLabel(g.on_date)}</span></span>
-                  <span className="whitespace-nowrap"><b className="tabular-nums">{takaRange(g.low, g.high)}</b> <span className="text-sm text-muted-foreground">/{g.unit_bn}</span></span>
-                </li>
-              ))}
-            </ul>
+      <div className="grid gap-5 md:grid-cols-2">
+        <PriceBox className={official ? "" : "md:col-span-2"} title="ক্রেতাদের দাম" action={product.units.length > 1 && (
+          <nav aria-label="কী হিসাবে" className={SEGMENTS}>
+            {product.units.map((u) => (
+              <Link key={u} scroll={false} aria-current={u === unit || undefined} href={here(u)} className={SEGMENT}>{u}</Link>
+            ))}
+          </nav>
+        )}>
+          {now?.median ? (
+            <>
+              <Amount unit={unit}>{taka(now.median)}</Amount>
+              <p className="text-muted-foreground">
+                {now.reports > 1 ? `গত ৭ দিনের ${num(now.reports)}টি দামের মাঝামাঝি।` : "গত ৭ দিনে একজনের দেওয়া দাম।"}{now.low !== now.high && <> বেশির ভাগ দিয়েছেন {taka(now.low!)} থেকে {taka(now.high!)}।</>}
+              </p>
+              <Change now={now.median} before={now.prev_median} long />
+            </>
           ) : (
-            <p className="text-muted-foreground">
-              {gov.failed ? "সরকারি দাম এখন আনা যায়নি। কিছুক্ষণ পর আবার চেষ্টা হবে।" : "এখানে কয়েক দিনের মধ্যে এই পণ্যের সরকারি দাম প্রকাশ হয়নি।"}
-            </p>
+            <>
+              {now?.last_price && <Amount unit={unit} muted>{taka(now.last_price)}</Amount>}
+              <p className="text-muted-foreground">
+                {now?.last_price ? `এটা ${dayLabel(now.last_on!)} তারিখের দাম। গত ৭ দিনে নতুন দাম আসেনি।` : `এখানকার ${product.units.length > 1 ? `${unit} হিসাবে ` : ""}দাম এখনো কেউ দেয়নি। আপনি কিনে থাকলে প্রথম দামটা দিন।`}
+              </p>
+            </>
           )}
-        </Panel>
-      )}
+          {kinds.length > 0 && (
+            <div className="w-full">
+              <h3 className="text-sm font-medium text-muted-foreground">ধরন অনুযায়ী, গত ৩০ দিনে</h3>
+              <ul className="divide-y">
+                {kinds.map((k) => (
+                  <li key={k.kind} className="flex items-baseline justify-between gap-3 py-1.5">
+                    <span className="min-w-0 wrap-anywhere">{k.name_bn} <span className="text-sm text-muted-foreground">{num(k.reports)}টি দাম</span></span>
+                    <span className="whitespace-nowrap"><b className="tabular-nums">{taka(k.median)}</b><span className="text-sm text-muted-foreground">/{unit}</span></span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <Link href={`/add?product=${id}&unit=${unit}${query.gov && kind ? `&kind=${kind}` : ""}${place ? `&district=${place}` : ""}`} className={cn(buttonVariants(), "mt-auto w-full")}>
+            <PlusIcon aria-hidden />আপনার দাম দিন
+          </Link>
+        </PriceBox>
+
+        {official && (
+          // On a phone the price that exists comes first.
+          <PriceBox official className={now?.median ? "" : "max-md:order-first"} title={district ? "সরকারি দাম" : "সরকারি দাম, সারা দেশের গড়"}
+            action={<a href={GOV_PAGE} target="_blank" rel="noreferrer" className="text-[15px] font-medium underline underline-offset-4">উৎস</a>}>
+            {shown ? (
+              <>
+                <Amount unit={shown.unit_bn}>{takaRange(shown.low, shown.high)}</Amount>
+                <p className="text-muted-foreground">
+                  {govRows.length > 1 ? "" : `${shown.name}। `}কৃষি বিপণন অধিদপ্তরের খুচরা দাম, {dayLabel(shown.on_date)}।
+                </p>
+                {govRows.length > 1 && (
+                  <ul className="-mx-2 grid" aria-label="ধরন বেছে নিন">
+                    {govRows.map((g) => (
+                      <li key={g.good}>
+                        <Link scroll={false} aria-current={g === shown || undefined} href={here(unit, days, g.good)}
+                          className="flex items-baseline justify-between gap-3 rounded-lg px-2 py-1.5 hover:bg-muted aria-[current]:bg-muted aria-[current]:font-semibold">
+                          <span className="min-w-0 wrap-anywhere">{g.name}{g.on_date !== shown.on_date && <span className="text-sm font-normal text-muted-foreground"> {dayLabel(g.on_date)}</span>}</span>
+                          <span className="whitespace-nowrap tabular-nums">{takaRange(g.low, g.high)}<span className="text-sm font-normal text-muted-foreground">/{g.unit_bn}</span></span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            ) : (
+              <p className="text-muted-foreground">
+                {gov!.failed ? "সরকারি দাম এখন আনা যায়নি। কিছুক্ষণ পর আবার চেষ্টা হবে।" : "এখানে কয়েক দিনের মধ্যে এই পণ্যের সরকারি দাম প্রকাশ হয়নি।"}
+              </p>
+            )}
+          </PriceBox>
+        )}
+      </div>
 
       {tcb && (
-        <p className="rounded-2xl border bg-card px-5 py-3.5">
+        <p className="rounded-2xl bg-card px-5 py-3.5 shadow-xs border">
           <b>সরকারি তালিকায় (TCB), ঢাকা মহানগর:</b> {tcb.low === tcb.high ? taka(tcb.low) : `${taka(tcb.low)} থেকে ${taka(tcb.high)}`} প্রতি {unit}, {dayLabel(tcb.on_date)}।{" "}
           <a href={TCB} target="_blank" rel="noreferrer" className="font-medium text-primary underline underline-offset-4">TCB-র পাতা</a>
         </p>
@@ -155,17 +192,22 @@ async function ProductView({ params, searchParams }: PageProps<"/product/[id]">)
 
       <Panel
         title={`দামের ইতিহাস, ${where}`}
-        hint={`রেখা হলো দিনের মাঝামাঝি দাম, হালকা অংশ কম থেকে বেশি। প্রতি ${unit} টাকায়।`}
+        hint={<>প্রতি {unit} টাকায়।{kindName && govRows.length > 1 && ` সরকারি দাম: ${kindName}।`}</>}
         action={
-          <div className="flex rounded-xl bg-muted p-1">
+          <nav aria-label="কত দিনের ইতিহাস" className={SEGMENTS}>
             {RANGES.map(([d, label]) => (
-              <Link key={d} scroll={false} aria-current={d === days || undefined} href={here(unit, d)}
-                className={SEGMENT}>{label}</Link>
+              <Link key={d} scroll={false} aria-current={d === days || undefined} href={here(unit, d)} className={SEGMENT}>{label}</Link>
             ))}
-          </div>
+          </nav>
         }
       >
-        <HistoryChart data={history} unit={unit} />
+        <HistoryChart buyers={history} official={sameUnit ? govDays : []} unit={unit} />
+        {!sameUnit && govDays.length > 0 && (
+          <div className="mt-5 border-t pt-5">
+            <h3 className="mb-1 font-semibold">সরকারি দাম, প্রতি {officialUnit}</h3>
+            <HistoryChart official={govDays} unit={officialUnit} />
+          </div>
+        )}
       </Panel>
 
       <div className="grid items-start gap-5 lg:grid-cols-[1.6fr_1fr]">
@@ -188,10 +230,31 @@ async function ProductView({ params, searchParams }: PageProps<"/product/[id]">)
           </Panel>
         )}
         <Panel title="সবশেষ দেওয়া দাম">
-          <RecentList rows={recent} products={products} districts={districts} today={dhakaToday()} showProduct={false} />
+          <RecentList rows={recent} product={product} districts={districts} today={dhakaToday()} />
         </Panel>
         </div>
       </div>
     </div>
   );
 }
+
+function PriceBox({ title, official, action, className, children }: {
+  title: string; official?: boolean; action?: React.ReactNode; className?: string; children: React.ReactNode;
+}) {
+  return (
+    <Card className={cn("min-w-0 text-base shadow-xs [--card-spacing:--spacing(5)]", className)}>
+      <CardHeader className="min-h-9 items-center">
+        <CardTitle><h2><Source official={official}>{title}</Source></h2></CardTitle>
+        {action && <CardAction>{action}</CardAction>}
+      </CardHeader>
+      <CardContent className="flex flex-1 flex-col items-start gap-3 *:[ul]:w-[calc(100%+1rem)]">{children}</CardContent>
+    </Card>
+  );
+}
+
+const Amount = ({ children, unit, muted }: { children: React.ReactNode; unit: string; muted?: boolean }) => (
+  <p className="whitespace-nowrap">
+    <strong className={cn("text-4xl leading-none font-bold tabular-nums sm:text-5xl", muted && "text-muted-foreground")}>{children}</strong>
+    <span className="text-muted-foreground"> /{unit}</span>
+  </p>
+);

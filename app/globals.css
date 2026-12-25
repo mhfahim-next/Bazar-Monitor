@@ -25,6 +25,20 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
+    --color-brand-from: var(--brand-from);
+    --color-brand-via: var(--brand-via);
+    --color-brand-to: var(--brand-to);
+    --color-brand: var(--brand);
+    --color-rise: var(--rise);
+    --color-rise-soft: var(--rise-soft);
+    --color-fall: var(--fall);
+    --color-fall-soft: var(--fall-soft);
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --animate-bob: bob 7s ease-in-out infinite;
+    --animate-gradient: gradient 6s ease infinite;
+    --animate-shimmer: shimmer 3.5s linear infinite;
+    --animate-beam: beam 7s linear infinite;
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.8);
     --radius-lg: var(--radius);
@@ -35,44 +49,91 @@
 }
 
 :root {
-    --background: #f5f7f5;
-    --foreground: #14211b;
+    --background: #ffffff;
+    --foreground: #101915;
     --card: #ffffff;
     --card-foreground: #14211b;
     --popover: #ffffff;
     --popover-foreground: #14211b;
-    --primary: #0f6646;
+    /* The brand's own green, the same in both themes. White text goes on it. */
+    --brand: #0f7a52;
+    --primary: var(--brand);
     --primary-foreground: #ffffff;
-    --secondary: #e6f1eb;
+    --secondary: #e8f3ed;
     --secondary-foreground: #0d4f37;
-    --muted: #edf1ee;
-    --muted-foreground: #55645b;
-    --accent: #e6f1eb;
+    --muted: #f1f4f2;
+    --muted-foreground: #5a675f;
+    --accent: #f1f4f2;
     --accent-foreground: #0d4f37;
     --destructive: #b3261e;
-    --border: #e0e6e2;
+    --border: #e4e9e6;
     --input: #93a39a;
-    --ring: #0f6646;
+    --ring: #0f7a52;
+    /* The gradient headline and the beam run through these three. */
+    --brand-from: var(--primary);
+    /* The light behind the top of every page. */
+    --glow-warm: #ffefcf;
+    --glow-green: #dcf3e6;
+    --brand-via: #0f9464;
+    --brand-to: #0b8f88;
+    /* Buyers' prices are always the orange, official ones always the blue. The pair is far apart, also for colour-blind readers. Not red or green: those say that a price rose or fell. */
+    --chart-1: #ea580c;
+    --chart-2: #2563eb;
+    /* A price that rose or fell. */
+    --rise: #a8231b;
+    --rise-soft: #fcebe9;
+    --fall: #0d4f37;
+    --fall-soft: #e8f3ed;
     --radius: 0.75rem;
 }
+
+.dark {
+    --background: #0b110e;
+    --foreground: #eaf1ed;
+    --card: #121a16;
+    --card-foreground: #eaf1ed;
+    --popover: #17211c;
+    --popover-foreground: #eaf1ed;
+    --primary: #45be89;
+    --primary-foreground: #04200f;
+    --secondary: #182b21;
+    --secondary-foreground: #a8e0c4;
+    --muted: #1b2520;
+    --muted-foreground: #a3b3aa;
+    --accent: #1f2b25;
+    --accent-foreground: #a8e0c4;
+    --destructive: #f07c72;
+    --border: #26332c;
+    --input: #64766c;
+    --ring: #45be89;
+    --brand-via: #5fd0a0;
+    --glow-warm: #35270f;
+    --glow-green: #143325;
+    --brand-to: #4cc9c0;
+    --chart-1: #d9622b;
+    --chart-2: #5b8def;
+    --rise: #ffb3ab;
+    --rise-soft: #3b1b18;
+    --fall: #a8e0c4;
+    --fall-soft: #182b21;
+}
+
+@keyframes bob { 50% { transform: translateY(-10px) rotate(4deg); } }
+@keyframes gradient { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes beam { from { offset-distance: 0%; } to { offset-distance: 100%; } }
 
 @layer base {
   * { @apply border-border outline-ring/50; }
   html { @apply font-sans; color-scheme: light; -webkit-text-size-adjust: 100%; }
+  html.dark { color-scheme: dark; }
   body { @apply bg-background text-foreground text-base; }
   button:not(:disabled), summary { cursor: pointer; }
   a:focus-visible, summary:focus-visible { @apply outline-2 outline-offset-2 outline-ring rounded-md; }
 }
 
-@layer components {
-  .chart text { font-size: 13px; fill: var(--muted-foreground); font-variant-numeric: tabular-nums; }
-  .chart .end { font-size: 17px; font-weight: 700; fill: var(--foreground); }
-  .chart .grid-line { stroke: #e6ebe8; }
-  .chart .band { fill: var(--primary); opacity: .11; }
-  .chart .line { fill: none; stroke: var(--primary); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-  .chart .dot { fill: var(--primary); stroke: var(--card); stroke-width: 2; }
-  .chart .cross { stroke: var(--muted-foreground); }
-}
+/* The theme button draws its own circle, so the browser's fade stays out of it. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { transition: none !important; animation: none !important; }

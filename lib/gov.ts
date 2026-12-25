@@ -1,8 +1,9 @@
 import "server-only";
 import { cacheLife } from "next/cache";
+import { govBefore, govDays, govLatest } from "./db";
 import { addDays, dhakaToday } from "./format";
-import { GOV_DISTRICTS, newestOfEach, readGovRows } from "./gov-prices";
-import type { GovPrices } from "./types";
+import { GOV_DISTRICTS, newestOfEach, readGovDay, readGovRows } from "./gov-prices";
+import type { ChartDay, GovPrices } from "./types";
 
 /** Where a person can check the same prices. */
 export const GOV_PAGE = "https://moa-services.com/market-directory/market-daily-price-report";
@@ -10,11 +11,24 @@ const API = "https://moa-services.com/agri-service/crop-price-info/reports/price
 
 // The ministry's terms do not clearly allow showing its prices elsewhere, so a published site leaves them out
 // until GOV_PRICES=on is set. On your own computer (npm run dev) they are always there.
-const enabled = process.env.NODE_ENV !== "production" || process.env.GOV_PRICES === "on";
+export const showsOfficial = process.env.NODE_ENV !== "production" || process.env.GOV_PRICES === "on";
+
+const NATIONAL = "all";
 
 /** Official retail prices in a district, or the national average. Null when switched off. */
-export const govPrices = async (district: string | null): Promise<GovPrices | null> =>
-  enabled ? load(district, dhakaToday()) : null;
+export async function govPrices(district: string | null): Promise<GovPrices | null> {
+  if (!showsOfficial) return null;
+  const place = district ?? NATIONAL;
+  const [saved, weekAgo] = await Promise.all([govLatest(place), govBefore(place)]);
+  // The database collects these itself. Until it has some for this place, the department's site is asked directly.
+  if (!saved.length) return load(district, dhakaToday());
+  const older = weekAgo.length ? weekAgo : saved.slice(1);
+  return { prices: newestOfEach(saved.map(readGovDay)), before: newestOfEach(older.map(readGovDay)), failed: false };
+}
+
+/** The saved prices of one of the department's goods, oldest first. */
+export const govHistory = async (district: string | null, good: number, days: number): Promise<ChartDay[]> =>
+  showsOfficial ? (await govDays(district ?? NATIONAL, good, days)).flatMap(readGovDay).map((p) => ({ day: p.on_date, low: p.low, high: p.high })) : [];
 
 // Asked once an hour at most for each district, however many people visit.
 async function load(district: string | null, today: string): Promise<GovPrices> {
@@ -22,11 +36,11 @@ async function load(district: string | null, today: string): Promise<GovPrices> 
   try {
     const prices = district ? await fromDistrict(GOV_DISTRICTS[district], today) : await average();
     cacheLife({ stale: 300, revalidate: 3600, expire: 86400 });
-    return { prices, failed: false };
+    return { prices, before: [], failed: false };
   } catch (e) {
     console.error("Official prices could not be loaded:", e);
     cacheLife({ stale: 60, revalidate: 300, expire: 600 });
-    return { prices: [], failed: true };
+    return { prices: [], before: [], failed: true };
   }
 }
 
