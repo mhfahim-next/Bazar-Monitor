@@ -1,0 +1,10 @@
+name: পরামর্শ / Suggest an idea
+description: সাইটে নতুন কী থাকলে ভালো হয়
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: কী চান, আর কার কাজে লাগবে? / What, and who would it help?
+    validations:
+      required: true

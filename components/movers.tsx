@@ -24,7 +24,8 @@ export function Movers({ products, prices, at }: { products: Product[]; prices: 
       {groups.map((g) => (
         <div key={g.title} className="min-w-0 rounded-2xl bg-card p-3.5 shadow-xs border">
           <h2 className="font-semibold">{g.title} <span className="text-sm font-normal text-muted-foreground">গত সপ্তাহের চেয়ে</span></h2>
-          <ul className="-mx-3.5 mt-2 flex gap-2 overflow-x-auto px-3.5 [scrollbar-width:none] sm:flex-wrap">
+          {/* "relative" keeps the text for screen readers inside this row. Without it a phone makes the whole page wider. */}
+          <ul className="relative -mx-3.5 mt-2 flex gap-2 overflow-x-auto px-3.5 [scrollbar-width:none] sm:flex-wrap">
             {g.rows.map(({ o, p }) => (
               <li key={`${o.product_id} ${o.unit_bn}`} className="shrink-0">
                 <Link href={`/product/${p!.id}?${at}&unit=${o.unit_bn}`} className="flex items-center gap-2 rounded-xl bg-muted py-1 pr-2 pl-1 font-medium hover:bg-secondary">

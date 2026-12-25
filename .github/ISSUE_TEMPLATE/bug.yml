@@ -1,0 +1,21 @@
+name: সমস্যা জানান / Something is broken
+description: সাইটে কিছু ঠিকমতো কাজ না করলে
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: কী হলো? / What happened?
+      description: কী করছিলেন, কী হওয়ার কথা ছিল আর কী হলো। স্ক্রিনশট দিলে ভালো হয়।
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: কোন পাতায়? / Which page?
+      placeholder: https://bazarmonitor.vercel.app/list
+  - type: input
+    id: device
+    attributes:
+      label: ফোন বা কম্পিউটার, আর ব্রাউজার / Device and browser
+      placeholder: Android, Chrome

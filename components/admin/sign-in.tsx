@@ -19,7 +19,7 @@ export function SignIn({ onDone }: { onDone: () => Promise<boolean> }) {
     const problem = await adminSignIn(email.trim(), password, box.current!, () => setAsked(true));
     setAsked(false);
     if (problem) setError(problem);
-    else if (!(await onDone())) setError("এই অ্যাকাউন্টটা অ্যাডমিন নয়। README-র “অ্যাডমিন” অংশের SQL লাইনটা চালান।");
+    else if (!(await onDone())) setError("এই অ্যাকাউন্টটা অ্যাডমিন নয়। docs/guide.bn.md-র “অ্যাডমিন” অংশের SQL লাইনটা চালান।");
     setBusy(false);
   };
   return (

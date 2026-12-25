@@ -1,0 +1,21 @@
+name: নতুন পণ্য চাই / Request a product
+description: তালিকায় নেই এমন পণ্য যোগ করতে বলুন
+labels: [product]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: পণ্যের নাম / Product name
+      placeholder: চিনিগুঁড়া চাল
+    validations:
+      required: true
+  - type: dropdown
+    id: unit
+    attributes:
+      label: কীভাবে বিক্রি হয়? / Sold by
+      options: [কেজি, লিটার, পিস, হালি, আঁটি, অন্য]
+  - type: input
+    id: price
+    attributes:
+      label: সাধারণত কত দাম? / Usual price
+      placeholder: কেজি ১২০ থেকে ১৫০ টাকা

@@ -1,89 +1,160 @@
-# বাজার মনিটর
+<div align="center">
 
-কোন জেলায় কোন পণ্যের দাম কত, ক্রেতাদের দেওয়া দাম থেকে। Next.js আর Supabase।
+<a href="https://bazarmonitor.vercel.app"><img src="docs/images/banner.png" alt="Bazar Monitor: know the price before you go to the market. Everyday food prices across Bangladesh's 64 districts." width="100%"></a>
 
-## চালানো
+<br><br>
 
-```bash
-npm install
+[![Live site](https://img.shields.io/badge/Live_site-bazarmonitor.vercel.app-0B5D3B?style=for-the-badge)](https://bazarmonitor.vercel.app)
+
+![Next.js 16](https://img.shields.io/badge/Next.js-16-14211B?logo=nextdotjs&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-14211B?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-14211B?logo=typescript&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-Postgres-14211B?logo=supabase&logoColor=white)
+![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-14211B?logo=tailwindcss&logoColor=white)
+
+**English** · [বাংলা](README.bn.md)
+
+[Visit the site](https://bazarmonitor.vercel.app) · [Report a price you paid](https://bazarmonitor.vercel.app/add) · [Request a feature](https://github.com/mhfahim-next/Bazar-Monitor/issues/new/choose)
+
+</div>
+
+## What it is
+
+**Bazar Monitor (বাজার মনিটর)** shows what everyday food costs in the local markets of Bangladesh. The prices come from ordinary buyers: someone buys a kilo of onions, enters what they paid, and everyone in that district can see the going rate before leaving home.
+
+The same onion can cost very different amounts in two markets on the same morning, and most people only find out after paying. A few seconds from each buyer fixes that for everybody else.
+
+- **169 products** in 7 groups: vegetables, fish, meat, eggs and milk, onions and spices, rice, lentils and oil, fruit
+- **All 64 districts**, or the whole country at once
+- **No account, name or phone number** needed to report a price
+- **Entirely in Bangla**, made for a phone first
+
+## Screenshots
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.png">
+  <img src="docs/images/home.png" alt="Home page with today's prices of rice, onions, eggs and oil" width="100%">
+</picture>
+
+<img src="docs/images/phones.png" alt="Four phone screens: home, one product, a shared shopping list, and the price form in dark mode" width="100%">
+
+<details>
+<summary><b>More: price history and the admin dashboard</b></summary>
+<br>
+<img src="docs/images/product.png" alt="A product page with buyers' prices, official prices and a 30-day chart" width="100%">
+<br><br>
+<img src="docs/images/admin.png" alt="Admin dashboard with visitors, reported prices and items waiting for review" width="100%">
+</details>
+
+> Buyers' prices and visitor numbers in these pictures are **sample data**. Official prices are the retail prices published by the [Department of Agricultural Marketing](https://moa-services.com/market-directory/market-daily-price-report) for 24 December 2026.
+
+## Features
+
+| | |
+|---|---|
+| **Today's prices** | The going rate per district, with an arrow showing the change since last week |
+| **Price history** | Charts for 30 days, 3 months and 1 year |
+| **Report a price** | Choose the product, its kind, the amount and what you paid |
+| **Shopping list (ফর্দ)** | Adds up the expected total. Share it as a link, with its own picture on Facebook and WhatsApp |
+| **My prices** | See and delete what you reported |
+| **By piece or by kilo** | Both are kept apart, so a cauliflower sold each way never gives a wrong price |
+| **Official prices** | Government retail prices beside buyers' prices, never mixed, always with their source. Optional |
+| **On your phone** | Installs to the home screen. Light and dark mode |
+| **Admin panel** | Review flagged prices, read messages, manage products, see visitor numbers |
+
+## Can the prices be trusted?
+
+Anyone can report a price, so the site is built to withstand wrong ones:
+
+1. **The middle price, not the average.** One absurd entry does not move the result.
+2. **Sensible limits.** Each product has a lowest and highest price that is accepted.
+3. **People watch it.** When three different people mark a price as wrong, it stops counting.
+4. **A cap per person.** At most 60 prices a day, and 3 for the same product and day.
+5. **A bot check** (Cloudflare Turnstile) the first time a device reports a price.
+6. **A person decides.** Suspicious entries are listed for the admin. Nothing is removed only because a program found it odd.
+
+The prices are a guide, not a fixed rate. Shops and quality differ.
+
+## Privacy
+
+Nobody has to say who they are, and who reported a price is never shown. Favourites and shopping lists stay on the visitor's own device. To count visits and catch made-up prices, the site records the page, the site a visitor came from, the type of device and an approximate city, with one cookie so that a browser is counted once. IP addresses are not stored; a price carries only a one-way code made from it. The site says the same on its [About page](https://bazarmonitor.vercel.app/about).
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[Buyer's phone] -->|reports a price| B[Next.js on Vercel]
+  B -->|SQL functions only| C[(Supabase Postgres)]
+  D[Official daily prices] -->|collected by the database| C
+  C -->|middle price of the last 7 days| B
+  B --> E[Everyone in the district]
 ```
 
+| Part | Made with |
+|---|---|
+| Site | Next.js 16 (App Router), React 19, TypeScript |
+| Look | Tailwind CSS 4, shadcn/ui, Recharts, Anek Bangla |
+| Data | Supabase: Postgres, anonymous sign-in, row level security |
+| Bot check | Cloudflare Turnstile |
+| Without keys | PGlite, a Postgres that runs inside the project |
+
+The tables cannot be opened from outside. Everything goes through SQL functions in [`supabase/migrations`](supabase/migrations), and a future mobile app can use the same ones.
+
+## Run it yourself
+
+You need Node.js 22.18 or newer. No keys or database are required: without them the site runs on a local database with sample prices.
+
 ```bash
+git clone https://github.com/mhfahim-next/Bazar-Monitor.git
+cd Bazar-Monitor
+npm install
 npm run dev
 ```
 
-`.env.local` না থাকলে সাইট নমুনা দাম নিয়ে লোকাল ডেটাবেসে (`.data/`) চলে, আর উপরে হলুদ নোটিশ দেখায়।
-নমুনা ডেটা নতুন করে বানাতে সার্ভার বন্ধ করে `.data` ফোল্ডার মুছে দিন।
+Open [localhost:3000](http://localhost:3000). `npm test` runs the tests.
 
-## Supabase যুক্ত করা
+To connect Supabase, set up the bot check, go online or create an admin, follow the [setup guide (in Bangla)](docs/guide.bn.md).
 
-1. supabase.com-এ একটা প্রজেক্ট খুলুন।
-2. SQL Editor-এ `supabase/migrations/`-এর ফাইলগুলো ক্রম ধরে চালান। `supabase/local/` শুধু লোকালের জন্য, ওটা চালাবেন না।
-3. Authentication-এর সেটিংসে **Anonymous sign-ins** চালু করুন। এটা না থাকলে কেউ দাম জমা দিতে পারবে না।
-4. `.env.example` কপি করে `.env.local` বানিয়ে Project URL (`https://...supabase.co`) আর publishable key বসান, তারপর সার্ভার আবার চালু করুন।
+<details>
+<summary><b>Project layout</b></summary>
 
-## CAPTCHA (Cloudflare Turnstile)
-
-প্রতি ডিভাইসে শুধু প্রথমবার দাম দেওয়ার সময় চলে। **নিচের ক্রমটা মানুন:** সাইটে site key বসার আগে Supabase-এ CAPTCHA চালু করলে নতুন কেউ দাম দিতে পারবে না।
-
-1. Cloudflare dashboard > Turnstile > **Add widget**। Widget mode: **Managed**। Hostname-এ সাইটের ডোমেইন দিন, লোকালে চালাতে চাইলে `localhost`-ও।
-2. **Site key** বসান `.env.local`-এ আর হোস্টিংয়ের সেটিংসে `NEXT_PUBLIC_TURNSTILE_SITE_KEY` নামে।
-3. Supabase > Authentication > **Bot and Abuse Protection** > **Enable CAPTCHA protection**। Provider: Turnstile, আর **Secret key** শুধু এখানেই বসান।
-
-## অনলাইনে তোলা (Vercel)
-
-1. কোড GitHub-এর একটা রিপোজিটরিতে রাখুন। `.env.local` ওখানে যায় না।
-2. vercel.com > **Add New Project** > রিপোজিটরি বাছুন।
-3. **Environment Variables**-এ `.env.example`-এর তিনটা নাম আর মান দিন, তারপর Deploy।
-4. পাওয়া ডোমেইনটা Turnstile-এর Hostname-এ আর Supabase > Authentication > URL Configuration > **Site URL**-এ বসান।
-5. ফোন থেকে একটা দাম দিয়ে দেখুন, তারপর "আমার দাম" থেকে মুছে দিন।
-
-Supabase-এর মান না থাকলে, কিংবা ভুল করে পাসওয়ার্ড বা secret key বসালে বিল্ড থেমে যায় (`lib/check-env.mjs`)।
-
-## অ্যাডমিন
-
-`/admin`-এ ড্যাশবোর্ড, ভিজিটরের হিসাব আর সন্দেহজনক দামের তালিকা আছে। সেখান থেকেই যোগাযোগ ফর্মের বার্তা পড়া, ভুল দাম বাদ দেওয়া, নতুন পণ্য যোগ, সাধারণ দামের সীমা বদলানো আর সরকারি দাম বসানো যায়। একবার অ্যাডমিন অ্যাকাউন্ট বানাতে হয়:
-
-1. Supabase > Authentication > Users > **Add user** > Create new user। ইমেইল আর শক্ত পাসওয়ার্ড দিন, **Auto Confirm User**-এ টিক রাখুন।
-2. SQL Editor-এ নিজের ইমেইল বসিয়ে চালান:
-
-```sql
-insert into public.admins select id from auth.users where email = 'আপনার-ইমেইল';
+```text
+app/          pages: (site) is public, admin is the dashboard
+components/   parts of the pages
+lib/          prices, units, official prices, share pictures
+supabase/     database tables, functions and sample data
+tests/        automatic tests
+docs/         setup guide and pictures
 ```
 
-3. সাইটের `/admin` পাতায় ওই ইমেইল আর পাসওয়ার্ড দিয়ে ঢুকুন।
+</details>
 
-`.env.local` ছাড়া `npm run dev` চালালে `/admin` সরাসরি খোলে, শুধু নমুনা ডেটার জন্য।
+## What comes next
 
-### ভিজিটর আর সন্দেহজনক দাম
+- [ ] More buyers in more districts
+- [ ] A mobile app on the same database
 
-`20261226000001_analytics.sql` চালানোর পর থেকে হিসাব শুরু হয়, আগের তথ্য পাওয়া যাবে না।
+Have a better idea? [Open an issue](https://github.com/mhfahim-next/Bazar-Monitor/issues/new/choose).
 
-- প্রতিটা পাতা খুললে `app/visit/route.ts` লিখে রাখে কোন পাতা, কোন সাইট থেকে এসেছেন, কী ডিভাইস, আর আনুমানিক শহর। একই ব্রাউজারকে একবার গুনতে `bazar_visitor` কুকি লাগে। অ্যাডমিন হিসেবে ঢোকা ব্রাউজার, বট, আর আসল Supabase দিয়ে চালানো `npm run dev` গোনা হয় না।
-- জায়গাটা Vercel ইন্টারনেট সংযোগ থেকে আন্দাজ করে, তাই অন্য হোস্টিংয়ে এটা ফাঁকা থাকবে। মোবাইল ডেটায় অনেক সময় ঢাকা দেখায়।
-- IP ঠিকানা জমা থাকে না। দাম জমার সময় তার একটা সাংকেতিক চিহ্ন থাকে, একই সংযোগ থেকে কয়েকটা অ্যাকাউন্ট ধরার জন্য।
-- কোন লক্ষণে কত নম্বর, সেটা ওই SQL ফাইলের `report_signs`-এ। ২ বা তার বেশি হলে তালিকায় আসে। কোনো দাম নিজে থেকে বাদ যায় না।
+## Help out
 
-## কীভাবে কাজ করে
+The most useful thing takes half a minute and no code: **[report what you paid today](https://bazarmonitor.vercel.app/add)**. You can also share the site with people who shop, ask for a missing product, or fix something in the code. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-- UI বানানো shadcn/ui দিয়ে (`components/ui/`), চার্টও shadcn-এর (Recharts)। সব জায়গায় কমলা মানে ক্রেতাদের দাম, নীল মানে সরকারি (`--chart-1`, `--chart-2`)। পণ্যের ছবি `public/products/<পণ্যের id>.svg`। নতুন পণ্য যোগ করলে একই নামে ছবিও দিন।
+If you find the project useful, a ⭐ helps others find it.
 
-- ফর্দের শেয়ার লিংকে (`/list?f=alu_2,dim_3`) শুধু পণ্যের আইডি আর পরিমাণ থাকে, কিছু জমা হয় না। Facebook বা WhatsApp-এ যে ছবি আসে সেটা বানায় `app/list/picture`, `assets/fonts`-এর Anek Bangla (OFL লাইসেন্স) দিয়ে। সাইট অনলাইনে না তুললে Facebook ছবিটা আনতে পারে না।
-- সাইটের চেহারা Velora UI-এর ধাঁচে (MIT লাইসেন্স)। সেখান থেকে নেওয়া অংশ আর লাইসেন্স `components/velora`-তে। সব রং `app/globals.css`-এর `:root`-এ, `--primary` আর তিনটা `--brand-*` বদলালে পুরো সাইট বদলায়।
-- লোগো, আইকন আর কভার ছবির মূল ফাইল `brand` ফোল্ডারে, গিটে যায় না। সাইট নিজে ব্যবহার করে `app` আর `public`-এর কপি।
-- সরকারি দাম আসে কৃষি বিপণন অধিদপ্তরের পাতা থেকে (`lib/gov.ts`), আর ক্রেতাদের দামের সঙ্গে মেশে না। `20261225000002_gov_prices.sql` চালানোর পর Supabase নিজেই ৫ মিনিট পরপর দেখে কী বাকি আছে, আর দাম এনে `gov_days` টেবিলে জমা রাখে। সাইট বা কম্পিউটার চালু থাকা লাগে না। প্রথম দিনে এক বছরের পুরোনো দামও আসে। অবস্থা দেখা যায় `/admin` > সরকারি দাম-এ। বন্ধ করতে SQL Editor-এ `select cron.unschedule('gov-prices');`। কোন সরকারি নাম কোন পণ্য, সেটা `lib/gov-prices.ts`-এ। অনলাইনে তুললে এই দাম বন্ধ থাকে; অনুমতি নিয়ে `GOV_PRICES=on` দিলে চালু হয়।
-- দেখানো দাম গড় নয়, মাঝামাঝি দাম (median)। তাই একজনের ভুল এন্ট্রিতে দর বদলে যায় না।
-- সব পড়া-লেখা `supabase/migrations/`-এর SQL ফাংশন দিয়ে হয়। টেবিলে সরাসরি ঢোকা বন্ধ, কার দেওয়া দাম সেটা বাইরে যায় না। মোবাইল অ্যাপও এই ফাংশনগুলোই ডাকবে।
-- যেসব পণ্য পিস আর কেজি দুভাবেই বিক্রি হয়, সেগুলো `product_units` টেবিলে। দুই হিসাবের দাম আলাদা থাকে, মেশে না। নতুন পণ্যে এই সুবিধা দিতে ওখানে একটা সারি যোগ করুন।
-- একজন দিনে সর্বোচ্চ ৬০টা, আর এক পণ্যের এক দিনের দাম ৩ বার দিতে পারে।
-- প্রতি পণ্যের `min_price` আর `max_price`-এর বাইরের দাম নেওয়া হয় না। দাম অনেক বদলালে `products` টেবিলে সীমা ঠিক করুন।
-- তিনজন আলাদা মানুষ “ভুল দাম” জানালে দামটা হিসাব থেকে বাদ যায়। অ্যাডমিন “ঠিক আছে” বা “বাদ দিন” চাপলে সেটাই চূড়ান্ত।
-- পছন্দের পণ্য আর বাজারের ফর্দ শুধু ব্যবহারকারীর ডিভাইসে থাকে (`lib/stored.ts`)।
-- শেয়ারের ছবি ব্রাউজারেই আঁকা হয় (`lib/share-card.ts`), কারণ সার্ভারের ছবি বানানোর টুলে বাংলা যুক্তাক্ষর ভেঙে যায়।
-- বাজারের নাম মেলানোর সময় ফাঁকা জায়গা আর দাঁড়ি-কমা ধরা হয় না, তাই "কারওয়ান বাজার" আর "কারওয়ানবাজার" একই বাজার।
+## Credits
 
-## পরীক্ষা
+- Official prices: Department of Agricultural Marketing, Bangladesh. This project is independent and not connected to the government.
+- Parts of the design are adapted from [Velora UI](https://github.com/ColorlibHQ/velora-ui) (MIT, [licence](components/velora/LICENSE)). Components by [shadcn/ui](https://ui.shadcn.com).
+- Typeface: Anek Bangla and Anek Latin (SIL Open Font License).
 
-```bash
-npm test
-```
+**Licence:** none has been chosen yet, so please ask before reusing the code, name or logo.
+
+<div align="center">
+<br>
+<img src="public/icon-192.png" width="56" alt="">
+<br>
+<b>বাজারে যাওয়ার আগেই দাম জানুন</b>
+<br>
+<a href="https://bazarmonitor.vercel.app">bazarmonitor.vercel.app</a>
+</div>
