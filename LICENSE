@@ -1,0 +1,35 @@
+Bazar Monitor (বাজার মনিটর)
+Copyright (c) 2026 mhfahim-next. All rights reserved.
+
+This is NOT open-source software. The code is visible here, but that gives no
+permission to use it.
+
+Without written permission from the copyright holder you may not:
+
+  1. copy, modify, merge, publish, distribute, sublicense or sell this project
+     or any part of it;
+  2. run it, or a changed version of it, as your own website, app or service;
+  3. use its name, logo, icons, pictures, texts or design;
+  4. use its code or content to build a competing product or to train a
+     machine-learning model.
+
+You may read the code on GitHub, link to this repository, and use the public
+website at https://bazarmonitor.vercel.app as a visitor. Rights that GitHub's
+Terms of Service or the law give you and that cannot be excluded are unaffected.
+
+To ask for permission, write through https://bazarmonitor.vercel.app/contact
+
+Parts made by others keep their own licences and are not covered by the above:
+  - components/velora: adapted from Velora UI, MIT (see components/velora/LICENSE)
+  - components/ui: based on shadcn/ui, MIT
+  - assets/fonts: Anek Bangla and Anek Latin, SIL Open Font License 1.1
+  - packages listed in package.json: their own licences
+Official prices belong to the Department of Agricultural Marketing, Bangladesh.
+
+THE PROJECT IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. THE COPYRIGHT
+HOLDER IS NOT LIABLE FOR ANY CLAIM OR DAMAGE ARISING FROM IT.
+
+--------------------------------------------------------------------------------
+সহজ বাংলায়: এটা ওপেন সোর্স নয়, সব অধিকার সংরক্ষিত। লিখিত অনুমতি ছাড়া এই কোড,
+নকশা, নাম, লোগো বা ছবি কপি করা, বদলানো, নিজের নামে চালানো বা বিক্রি করা যাবে না।
+অনুমতি চাইতে লিখুন: https://bazarmonitor.vercel.app/contact

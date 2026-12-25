@@ -10,11 +10,12 @@
 ![React 19](https://img.shields.io/badge/React-19-14211B?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-14211B?logo=typescript&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres-14211B?logo=supabase&logoColor=white)
+![All rights reserved](https://img.shields.io/badge/Licence-All_rights_reserved-E8374A)
 ![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-14211B?logo=tailwindcss&logoColor=white)
 
 **English** · [বাংলা](README.bn.md)
 
-[Visit the site](https://bazarmonitor.vercel.app) · [Report a price you paid](https://bazarmonitor.vercel.app/add) · [Request a feature](https://github.com/mhfahim-next/Bazar-Monitor/issues/new/choose)
+[Visit the site](https://bazarmonitor.vercel.app) · [Report a price you paid](https://bazarmonitor.vercel.app/add) · [Send a suggestion](https://bazarmonitor.vercel.app/contact)
 
 </div>
 
@@ -96,49 +97,19 @@ flowchart LR
 | Look | Tailwind CSS 4, shadcn/ui, Recharts, Anek Bangla |
 | Data | Supabase: Postgres, anonymous sign-in, row level security |
 | Bot check | Cloudflare Turnstile |
-| Without keys | PGlite, a Postgres that runs inside the project |
 
-The tables cannot be opened from outside. Everything goes through SQL functions in [`supabase/migrations`](supabase/migrations), and a future mobile app can use the same ones.
-
-## Run it yourself
-
-You need Node.js 22.18 or newer. No keys or database are required: without them the site runs on a local database with sample prices.
-
-```bash
-git clone https://github.com/mhfahim-next/Bazar-Monitor.git
-cd Bazar-Monitor
-npm install
-npm run dev
-```
-
-Open [localhost:3000](http://localhost:3000). `npm test` runs the tests.
-
-To connect Supabase, set up the bot check, go online or create an admin, follow the [setup guide (in Bangla)](docs/guide.bn.md).
-
-<details>
-<summary><b>Project layout</b></summary>
-
-```text
-app/          pages: (site) is public, admin is the dashboard
-components/   parts of the pages
-lib/          prices, units, official prices, share pictures
-supabase/     database tables, functions and sample data
-tests/        automatic tests
-docs/         setup guide and pictures
-```
-
-</details>
+The tables cannot be opened from outside. The database code is not part of this repository.
 
 ## What comes next
 
 - [ ] More buyers in more districts
 - [ ] A mobile app on the same database
 
-Have a better idea? [Open an issue](https://github.com/mhfahim-next/Bazar-Monitor/issues/new/choose).
+Have a better idea? [Write to us](https://bazarmonitor.vercel.app/contact).
 
 ## Help out
 
-The most useful thing takes half a minute and no code: **[report what you paid today](https://bazarmonitor.vercel.app/add)**. You can also share the site with people who shop, ask for a missing product, or fix something in the code. See [CONTRIBUTING.md](CONTRIBUTING.md).
+The most useful thing takes half a minute and no code: **[report what you paid today](https://bazarmonitor.vercel.app/add)**. You can also share the site with people who shop, or [ask for a missing product](https://bazarmonitor.vercel.app/contact).
 
 If you find the project useful, a ⭐ helps others find it.
 
@@ -148,7 +119,9 @@ If you find the project useful, a ⭐ helps others find it.
 - Parts of the design are adapted from [Velora UI](https://github.com/ColorlibHQ/velora-ui) (MIT, [licence](components/velora/LICENSE)). Components by [shadcn/ui](https://ui.shadcn.com).
 - Typeface: Anek Bangla and Anek Latin (SIL Open Font License).
 
-**Licence:** none has been chosen yet, so please ask before reusing the code, name or logo.
+## Licence
+
+**© 2026 Bazar Monitor. All rights reserved.** This is not open source. You may read the code here, but copying, changing, republishing or running it as your own needs written permission first. That includes the name, logo, pictures and design. [Ask here](https://bazarmonitor.vercel.app/contact) · [Full terms](LICENSE)
 
 <div align="center">
 <br>

@@ -47,3 +47,10 @@ next-env.d.ts
 /brand
 
 !.env.example
+
+# Kept only on this computer and in your own backup, never on GitHub: the database code, the tests,
+# the setup guide and editor settings
+/supabase
+/tests
+/docs/guide.bn.md
+/.claude

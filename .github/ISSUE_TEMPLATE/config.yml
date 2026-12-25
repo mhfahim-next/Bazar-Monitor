@@ -1,8 +1,0 @@
-blank_issues_enabled: true
-contact_links:
-  - name: দাম জানাতে চান? / Report a price
-    url: https://bazarmonitor.vercel.app/add
-    about: দাম সরাসরি সাইটেই দিন। Prices are entered on the site itself.
-  - name: যোগাযোগ / Contact
-    url: https://bazarmonitor.vercel.app/contact
-    about: GitHub ছাড়া লিখতে চাইলে। To write without a GitHub account, or privately.

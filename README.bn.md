@@ -10,11 +10,12 @@
 ![React 19](https://img.shields.io/badge/React-19-14211B?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-14211B?logo=typescript&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres-14211B?logo=supabase&logoColor=white)
+![All rights reserved](https://img.shields.io/badge/Licence-All_rights_reserved-E8374A)
 ![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-14211B?logo=tailwindcss&logoColor=white)
 
 [English](README.md) · **বাংলা**
 
-[সাইট দেখুন](https://bazarmonitor.vercel.app) · [আজ কত দিয়ে কিনলেন জানান](https://bazarmonitor.vercel.app/add) · [পরামর্শ দিন](https://github.com/mhfahim-next/Bazar-Monitor/issues/new/choose)
+[সাইট দেখুন](https://bazarmonitor.vercel.app) · [আজ কত দিয়ে কিনলেন জানান](https://bazarmonitor.vercel.app/add) · [পরামর্শ দিন](https://bazarmonitor.vercel.app/contact)
 
 </div>
 
@@ -79,28 +80,17 @@
 
 কে দাম দিয়েছেন তা কখনো দেখানো হয় না। পছন্দের পণ্য আর ফর্দ শুধু আপনার ডিভাইসে থাকে। ভিজিটর গুনতে আর বানানো দাম ধরতে রাখা হয় কোন পাতা দেখা হলো, কোন সাইট থেকে এসেছেন, ডিভাইসের ধরন আর আনুমানিক শহর, সঙ্গে একটা কুকি। IP ঠিকানা জমা থাকে না, দামের সঙ্গে শুধু তার একটা সাংকেতিক চিহ্ন থাকে।
 
-## নিজে চালাতে চাইলে
-
-Node.js 22.18 বা তার নতুন লাগবে। কোনো key বা ডেটাবেস লাগে না, নমুনা দাম নিয়ে চলে।
-
-```bash
-git clone https://github.com/mhfahim-next/Bazar-Monitor.git
-cd Bazar-Monitor
-npm install
-npm run dev
-```
-
-তারপর [localhost:3000](http://localhost:3000) খুলুন। Supabase যুক্ত করা, অনলাইনে তোলা আর অ্যাডমিন বানানোর নিয়ম [নির্দেশনায়](docs/guide.bn.md)। ভেতরে কী দিয়ে বানানো, সেটা [ইংরেজি README](README.md#how-it-works)-তে।
-
 ## আপনি যেভাবে সাহায্য করতে পারেন
 
 - **[আজ কত দিয়ে কিনলেন জানান](https://bazarmonitor.vercel.app/add)।** আধা মিনিট লাগে, এটাই সবচেয়ে বড় সাহায্য।
 - যাঁরা বাজার করেন, তাঁদের সাইটটা পাঠান।
 - কোনো পণ্য না থাকলে বা ভুল দেখলে [জানান](https://bazarmonitor.vercel.app/contact)।
-- কোড লিখতে চাইলে [CONTRIBUTING.md](CONTRIBUTING.md) দেখুন। ভালো লাগলে উপরে একটা ⭐ দিন।
+- ভালো লাগলে উপরে একটা ⭐ দিন।
 
 ## কৃতজ্ঞতা
 
 সরকারি দাম কৃষি বিপণন অধিদপ্তরের; এই সাইট স্বাধীন, সরকারের সঙ্গে যুক্ত নয়। নকশার কিছু অংশ [Velora UI](https://github.com/ColorlibHQ/velora-ui) থেকে (MIT), কম্পোনেন্ট [shadcn/ui](https://ui.shadcn.com)-এর, ফন্ট Anek Bangla (OFL)।
 
-**লাইসেন্স:** এখনো ঠিক করা হয়নি। কোড, নাম বা লোগো ব্যবহার করতে চাইলে আগে জিজ্ঞেস করুন।
+## লাইসেন্স
+
+**© ২০২৬ বাজার মনিটর। সর্বস্বত্ব সংরক্ষিত।** এটা ওপেন সোর্স নয়। কোড এখানে পড়তে পারেন, কিন্তু লিখিত অনুমতি ছাড়া কপি করা, বদলানো, অন্য কোথাও প্রকাশ করা বা নিজের নামে চালানো যাবে না। নাম, লোগো, ছবি আর নকশার বেলায়ও একই কথা। [অনুমতি চাইতে লিখুন](https://bazarmonitor.vercel.app/contact) · [পুরো শর্ত](LICENSE)
