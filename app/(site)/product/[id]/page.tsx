@@ -17,17 +17,17 @@ import { Source } from "@/components/source-dot";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { today } from "@/lib/cache";
-import { currentDistrict, districtPrices, kindPrices, listDistricts, listProducts, marketPrices, officialLatest, priceHistory, priceOverview, recentReports } from "@/lib/db";
-import { change, dayLabel, num, taka, takaRange } from "@/lib/format";
+import { currentDistrict, districtPrices, historyRanges, kindPrices, listDistricts, listProducts, marketPrices, officialLatest, priceHistory, priceOverview, recentReports } from "@/lib/db";
+import { change, dateLabel, dayLabel, num, taka, takaRange } from "@/lib/format";
 import { GOV_PAGE, govHistory, govPrices } from "@/lib/gov";
 import { GOV_GOODS } from "@/lib/gov-prices";
+import { RANGES } from "@/lib/history";
 import { ENOUGH, priceIn } from "@/lib/units";
 import { cn } from "@/lib/utils";
 
-const RANGES = [[30, "৩০ দিন"], [90, "৩ মাস"], [365, "১ বছর"]] as const;
 const SEGMENTS = "flex w-fit rounded-full bg-muted p-1";
 const SEGMENT =
-  "rounded-full px-3.5 py-1.5 text-[15px] font-medium text-muted-foreground hover:text-foreground aria-[current]:bg-card aria-[current]:text-foreground aria-[current]:shadow-sm";
+  "rounded-full px-3.5 max-sm:px-2 py-1.5 text-[15px] font-medium text-muted-foreground hover:text-foreground aria-[current]:bg-card aria-[current]:text-foreground aria-[current]:shadow-sm";
 
 const TCB = "https://tcb.gov.bd/pages/daily-rmps";
 
@@ -60,10 +60,12 @@ async function ProductView({ params, searchParams }: PageProps<"/product/[id]">)
   if (!product) notFound();
   const place = district?.id ?? null;
   const unit = product.units.find((u) => u === query.unit) ?? product.unit_bn;
-  const days = RANGES.find(([d]) => String(d) === query.days)?.[0] ?? 30;
-  const [overview, history, byDistrict, recent, markets, tcbPrices, gov, kinds, day] = await Promise.all([
+  const [day, offered] = await Promise.all([today(), historyRanges()]);
+  const ranges = RANGES.filter(([d]) => offered.includes(d));
+  const days = ranges.find(([d]) => String(d) === query.days)?.[0] ?? ranges[0][0];
+  const [overview, history, byDistrict, recent, markets, tcbPrices, gov, kinds] = await Promise.all([
     priceOverview(place), priceHistory(id, unit, place, days), districtPrices(id, unit, 30), recentReports(id, place, 8),
-    place ? marketPrices(id, unit, place) : [], officialLatest(id), govPrices(place), kindPrices(id, unit, place), today(),
+    place ? marketPrices(id, unit, place) : [], officialLatest(id), govPrices(place), kindPrices(id, unit, place),
   ]);
   const govRows = gov?.prices.filter((g) => g.product_id === id) ?? [];
   // The kind whose history is shown: the one picked, else the first with a price now (in the same unit if there is one), else the usual one.
@@ -129,7 +131,7 @@ async function ProductView({ params, searchParams }: PageProps<"/product/[id]">)
             <>
               {now?.last_price && <Amount unit={unit} muted>{taka(now.last_price)}</Amount>}
               <p className="text-muted-foreground">
-                {now?.last_price ? `এটা ${dayLabel(now.last_on!)} তারিখের দাম। গত ৭ দিনে নতুন দাম আসেনি।` : `এখানকার ${product.units.length > 1 ? `${unit} হিসাবে ` : ""}দাম এখনো কেউ দেয়নি। আপনি কিনে থাকলে প্রথম দামটা দিন।`}
+                {now?.last_price ? `এটা ${dateLabel(now.last_on!)} তারিখের দাম। গত ৭ দিনে নতুন দাম আসেনি।` : `এখানকার ${product.units.length > 1 ? `${unit} হিসাবে ` : ""}দাম এখনো কেউ দেয়নি। আপনি কিনে থাকলে প্রথম দামটা দিন।`}
               </p>
             </>
           )}
@@ -159,7 +161,7 @@ async function ProductView({ params, searchParams }: PageProps<"/product/[id]">)
               <>
                 <Amount unit={shown.unit_bn}>{takaRange(shown.low, shown.high)}</Amount>
                 <p className="text-muted-foreground">
-                  {govRows.length > 1 ? "" : `${shown.name}। `}কৃষি বিপণন অধিদপ্তরের খুচরা দাম, {dayLabel(shown.on_date)}।
+                  {govRows.length > 1 ? "" : `${shown.name}। `}কৃষি বিপণন অধিদপ্তরের খুচরা দাম, {dateLabel(shown.on_date)}।
                 </p>
                 {govRows.length > 1 && (
                   <ul className="-mx-2 grid" aria-label="ধরন বেছে নিন">
@@ -186,17 +188,17 @@ async function ProductView({ params, searchParams }: PageProps<"/product/[id]">)
 
       {tcb && (
         <p className="rounded-2xl bg-card px-5 py-3.5 shadow-xs border">
-          <b>সরকারি তালিকায় (TCB), ঢাকা মহানগর:</b> {tcb.low === tcb.high ? taka(tcb.low) : `${taka(tcb.low)} থেকে ${taka(tcb.high)}`} প্রতি {unit}, {dayLabel(tcb.on_date)}।{" "}
+          <b>সরকারি তালিকায় (TCB), ঢাকা মহানগর:</b> {tcb.low === tcb.high ? taka(tcb.low) : `${taka(tcb.low)} থেকে ${taka(tcb.high)}`} প্রতি {unit}, {dateLabel(tcb.on_date)}।{" "}
           <a href={TCB} target="_blank" rel="noreferrer" className="font-medium text-primary underline underline-offset-4">TCB-র পাতা</a>
         </p>
       )}
 
       <Panel
         title={`দামের ইতিহাস, ${where}`}
-        hint={<>প্রতি {unit} টাকায়।{kindName && govRows.length > 1 && ` সরকারি দাম: ${kindName}।`}</>}
+        hint={<>প্রতি {unit} টাকায়।{kindName && govRows.length > 1 && ` সরকারি দাম: ${kindName}।`}{days > 365 && govDays.length > 0 && ` সরকারি দাম আছে ${dateLabel(govDays[0].day)} থেকে।`}</>}
         action={
           <nav aria-label="কত দিনের ইতিহাস" className={SEGMENTS}>
-            {RANGES.map(([d, label]) => (
+            {ranges.map(([d, label]) => (
               <QuickLink key={d} scroll={false} aria-current={d === days || undefined} href={here(unit, d)} className={SEGMENT}>{label}</QuickLink>
             ))}
           </nav>

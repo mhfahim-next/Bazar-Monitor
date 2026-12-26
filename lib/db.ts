@@ -8,8 +8,10 @@ import { FRESH, GOV, LISTS, TAGS } from "./cache";
 import { ADMIN_COOKIE, DISTRICT_COOKIE, SUPABASE_KEY, SUPABASE_URL, VISITOR_COOKIE, VOLUNTEER_COOKIE, isDemo } from "./config";
 import type {
   AdminMessage, AdminProduct, AdminReport, AdminRequest, District, DistrictPrice, GovDay, GovStatus, HistoryDay, Kind, KindPrice, MarketPrice, Message, MyReport, NewProduct, OfficialPrice,
-  AdminOrigin, AdminOverview, AdminVolunteer, NewVolunteer, Overview, PriceInput, Product, RecentReport, Sheet, SheetRow, Traffic, Volunteer, VolunteerStatus,
+  AdminOrigin, AdminOverview, AdminVolunteer, NewVolunteer, Overview, PriceInput, Product, RecentReport, Sheet, SheetRow, Storage, Traffic, Volunteer, VolunteerStatus,
 } from "./types";
+import { ALL_RANGES } from "./history";
+import { SITE_CLOSED } from "./hosts";
 import { readOrigin, type Origin } from "./visit-info";
 
 type Args = Record<string, unknown>;
@@ -134,6 +136,14 @@ export async function recentReports(product: string | null, district: string | n
   return withUnit(await publicRpc<RecentReport>("recent_reports", { p_product: product, p_district: district, p_limit: limit }));
 }
 
+/** Which lengths of price history to offer: all of them until the admin has chosen. */
+export async function historyRanges() {
+  "use cache";
+  cacheLife(LISTS); cacheTag(TAGS.lists);
+  const chosen = (await publicRpc<{ days: number }>("history_ranges")).map((r) => r.days);
+  return chosen.length ? chosen : ALL_RANGES;
+}
+
 /** Empty until 20261225000005_kinds.sql has run: the form then does not ask for a kind. */
 export async function listKinds() {
   "use cache";
@@ -251,6 +261,16 @@ export const adminOverview = async (): Promise<AdminOverview> => {
   // Not there until 20261226000002_volunteers.sql has run.
   const waiting = await adminRpc("admin_volunteers_waiting").catch(() => []) as { waiting: number }[];
   return { ...overview, volunteers: waiting[0]?.waiting ?? 0 };
+};
+/** What proxy.ts goes by too: SITE_CLOSED counts until the admin has chosen for the first time. */
+export const siteIsOpen = async () => (await publicRpc<{ is_open: boolean }>("site_open"))[0]?.is_open ?? !SITE_CLOSED;
+export const adminSetSite = (open: boolean) => adminRpc("admin_set_site", { p_open: open });
+export const adminSetRanges = (days: number[]) => adminRpc("admin_set_ranges", { p_days: days });
+export const adminStorage = async () => ((await adminRpc("admin_storage")) as { data: Storage }[])[0].data;
+/** The next 1000 rows of one year's prices, and the key to go on from. */
+export const adminBackup = async (what: string, year: number, after: string | null) => {
+  const rows = (await adminRpc("admin_backup", { p_what: what, p_year: year, p_after: after })) as { key: string; data: Record<string, unknown> }[];
+  return { rows: rows.map((r) => r.data), next: rows.length < 1000 ? null : rows[rows.length - 1].key };
 };
 export const adminVolunteers = async () => (await adminRpc("admin_volunteers")) as AdminVolunteer[];
 export const adminSetVolunteer = (user: string, status: Exclude<VolunteerStatus, "waiting">) =>

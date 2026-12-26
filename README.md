@@ -54,7 +54,7 @@ The same onion can cost very different amounts in two markets on the same mornin
 | | |
 |---|---|
 | **Today's prices** | The going rate per district, with an arrow showing the change since last week |
-| **Price history** | Charts for 30 days, 3 months and 1 year |
+| **Price history** | Charts for 30 days, 3 months, 1 year and 2 years |
 | **Report a price** | Choose the product, its kind, the amount and what you paid |
 | **Shopping list (ফর্দ)** | Adds up the expected total. Share it as a link, with its own picture on Facebook and WhatsApp |
 | **My prices** | See and delete what you reported |

@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Dashboard } from "@/components/admin/dashboard";
 import { AdminHeader, Waiting } from "@/components/admin/parts";
+import { SiteSwitch } from "@/components/admin/site-switch";
 import { listDistricts, listProducts } from "@/lib/db";
 import { dhakaToday } from "@/lib/format";
 
@@ -14,6 +15,7 @@ export default function Page() {
   return (
     <>
       <AdminHeader title="ড্যাশবোর্ড" />
+      <div className="mb-4 sm:mb-5"><SiteSwitch /></div>
       <Suspense fallback={<Waiting />}><Content /></Suspense>
     </>
   );

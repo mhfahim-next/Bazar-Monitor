@@ -18,8 +18,15 @@ export const dayLabel = (iso: string) => {
   return `${bnDigits(d)} ${MONTHS[m - 1]}`;
 };
 
+/** "2026-12-24" to "২৪ ডিসেম্বর ২০২৬" */
+export const dateLabel = (iso: string) => `${dayLabel(iso)} ${bnDigits(iso.slice(0, 4))}`;
+
+/** "2026-12-24" to "ডিসেম্বর ২০২৬" */
+export const monthLabel = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${bnDigits(iso.slice(0, 4))}`;
+
+/** A day of another year is written with its year. */
 export const relativeDay = (iso: string, today: string) =>
-  iso === today ? "আজ" : iso === addDays(today, -1) ? "গতকাল" : dayLabel(iso);
+  iso === today ? "আজ" : iso === addDays(today, -1) ? "গতকাল" : iso.slice(0, 4) === today.slice(0, 4) ? dayLabel(iso) : dateLabel(iso);
 
 export const addDays = (iso: string, n: number) =>
   new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);

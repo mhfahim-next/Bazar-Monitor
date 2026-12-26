@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { addDays, dayLabel, dayNumber, num, taka, takaRange } from "@/lib/format";
+import { addDays, dateLabel, dayNumber, num, taka, takaRange } from "@/lib/format";
 import type { ChartDay, HistoryDay } from "@/lib/types";
 import { Source } from "./source-dot";
 
@@ -14,7 +14,8 @@ export type Row = {
   buyers?: number; buyersRange?: [number, number]; official?: number; officialRange?: [number, number];
 };
 
-export const dayOf = (t: number) => dayLabel(addDays("1970-01-01", t));
+export const isoOf = (t: number) => addDays("1970-01-01", t);
+export const dayOf = (t: number) => dateLabel(isoOf(t));
 
 /** One row a day, for whichever of the two sources has a price on it. */
 function merge(buyers: HistoryDay[], official: ChartDay[]) {
@@ -42,6 +43,27 @@ function niceTicks(lo: number, hi: number) {
   return ticks;
 }
 
+/** Longer than this, and the axis names months instead of days. */
+export const LONG = 180;
+
+/** At most five days, evenly spread. Over a long time these are the first days of at most four months. */
+function dayTicks(from: number, span: number) {
+  if (span <= LONG) {
+    const steps = Math.min(4, span);
+    return Array.from({ length: steps + 1 }, (_, i) => from + Math.round((i * span) / steps));
+  }
+  const [year, month] = isoOf(from - 1).split("-").map(Number);
+  const firsts: number[] = [];
+  for (let m = month; ; m++) {
+    const t = Date.UTC(year, m) / 86400000;
+    if (t > from + span) break;
+    firsts.push(t);
+  }
+  const step = Math.ceil(firsts.length / 4);
+  // Counted back from the newest month.
+  return firsts.filter((_, i) => (firsts.length - 1 - i) % step === 0);
+}
+
 /** Buyers' and official prices on one scale. Both must be for the same unit. */
 export function HistoryChart({ buyers = [], official = [], unit }: { buyers?: HistoryDay[]; official?: ChartDay[]; unit: string }) {
   const rows = merge(buyers, official);
@@ -59,8 +81,7 @@ export function HistoryChart({ buyers = [], official = [], unit }: { buyers?: Hi
   const all = [...buyers, ...official];
   const ticks = niceTicks(Math.min(...all.map((d) => d.low)), Math.max(...all.map((d) => d.high)));
   const from = rows[0].t, span = rows[rows.length - 1].t - from;
-  const steps = Math.min(4, span);
-  const days = Array.from({ length: steps + 1 }, (_, i) => from + Math.round((i * span) / steps));
+  const days = dayTicks(from, span);
 
   return (
     <figure className="min-w-0" aria-label={`দামের চার্ট, ${dayOf(from)} থেকে ${dayOf(from + span)}। দিন ধরে দাম নিচের তালিকায় আছে।`}>

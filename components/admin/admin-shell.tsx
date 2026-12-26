@@ -2,7 +2,7 @@
 
 import { Dialog as Drawer } from "@base-ui/react/dialog";
 import {
-  ArrowUpRightIcon, ChartLineIcon, InboxIcon, LandmarkIcon, LayoutDashboardIcon, ListPlusIcon, LogOutIcon, MenuIcon, PackageIcon, ShieldAlertIcon, TagsIcon, UsersIcon, XIcon,
+  ArrowUpRightIcon, ChartLineIcon, InboxIcon, LandmarkIcon, LayoutDashboardIcon, ListPlusIcon, LogOutIcon, MenuIcon, PackageIcon, SettingsIcon, ShieldAlertIcon, TagsIcon, UsersIcon, XIcon,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -37,6 +37,9 @@ const MENU: { title: string; links: { href: string; label: string; icon: typeof 
   { title: "তালিকা", links: [
     { href: "/admin/products", label: "পণ্য", icon: PackageIcon },
     { href: "/admin/official", label: "সরকারি দাম", icon: LandmarkIcon },
+  ] },
+  { title: "সাইট", links: [
+    { href: "/admin/settings", label: "সেটিংস ও ব্যাকআপ", icon: SettingsIcon },
   ] },
 ];
 

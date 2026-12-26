@@ -1,7 +1,7 @@
 /** The volunteers' own address, like bazar-dor.vercel.app. Empty while they use /volunteer on the main site. Read on the server only. */
 export const cleanHost = (value = "") => value.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
 export const VOLUNTEER_HOST = cleanHost(process.env.VOLUNTEER_HOST);
-/** While on, only a signed-in admin sees the main site. Everyone else reads that it is coming. */
+/** While closed, only a signed-in admin sees the main site and everyone else reads that it is coming. This counts until the admin chooses on the dashboard. */
 export const SITE_CLOSED = process.env.SITE_CLOSED?.trim().toLowerCase() === "on";
 export const originOf = (host: string) => `${/^(.+\.)?localhost(:\d+)?$/.test(host) ? "http" : "https"}://${host}`;
 

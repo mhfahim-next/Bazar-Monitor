@@ -2,8 +2,8 @@
 
 import { Area, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { num, taka, takaRange } from "@/lib/format";
-import { type Row, dayOf } from "./history-chart";
+import { dayLabel, monthLabel, num, taka, takaRange } from "@/lib/format";
+import { LONG, type Row, dayOf, isoOf } from "./history-chart";
 import { Source } from "./source-dot";
 
 const CONFIG = {
@@ -20,12 +20,15 @@ export default function HistoryPlot({ rows, ticks, days, buyers, official }: Pro
     { key: "buyers", count: buyers },
   ].filter((s) => s.count) as { key: "buyers" | "official"; count: number }[];
 
+  const long = rows[rows.length - 1].t - rows[0].t > LONG;
+
   return (
     <ChartContainer config={CONFIG} initialDimension={{ width: 340, height: 288 }} className="aspect-auto h-72 w-full text-[13px]">
       <ComposedChart data={rows} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
         <CartesianGrid vertical={false} />
-        <XAxis dataKey="t" type="number" domain={["dataMin", "dataMax"]} ticks={days} tickFormatter={dayOf}
-          tick={{ fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} tickMargin={10} minTickGap={24} interval="preserveStartEnd" />
+        <XAxis dataKey="t" type="number" domain={["dataMin", "dataMax"]} ticks={days} tickFormatter={(t: number) => dayLabel(isoOf(t))}
+          tick={long ? <Month /> : { fill: "var(--muted-foreground)" }} height={long ? 46 : 30} interval={long ? 0 : "preserveStartEnd"}
+          tickLine={false} axisLine={false} tickMargin={10} minTickGap={24} />
         <YAxis domain={[ticks[0], ticks[ticks.length - 1]]} ticks={ticks} tickFormatter={(v: number) => num(v, 1)}
           tick={{ fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} tickMargin={8} width={16 + 8 * Math.max(...ticks.map((t) => num(t, 1).length))} />
         <ChartTooltip content={
@@ -45,6 +48,16 @@ export default function HistoryPlot({ rows, ticks, days, buyers, official }: Pro
         ))}
       </ComposedChart>
     </ChartContainer>
+  );
+}
+
+/** The month with its year under it, so that a phone has room for more than two. Recharts fills in the place. */
+function Month({ x, y, payload }: { x?: number; y?: number; payload?: { value: number } }) {
+  const [month, year] = monthLabel(isoOf(payload!.value)).split(" ");
+  return (
+    <text x={x} y={y} textAnchor="middle" fill="var(--muted-foreground)">
+      <tspan x={x} dy="0.71em">{month}</tspan><tspan x={x} dy="1.35em">{year}</tspan>
+    </text>
   );
 }
 

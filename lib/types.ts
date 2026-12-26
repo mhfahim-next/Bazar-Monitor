@@ -61,6 +61,8 @@ export type NewProduct = {
 };
 
 type Today = { visitors: number; views: number; reports: number; senders: number };
+/** How full the database is, in bytes, and the years there are prices of. */
+export type Storage = { total: number; gov: number; prices: number; visits: number; gov_years: number[]; price_years: number[] };
 /** What waits for the admin, and today next to yesterday up to the same time. */
 export type AdminOverview = { flagged: number; suspect: number; messages: number; requests: number; volunteers?: number; today: Today; yesterday: Today };
 export type TrafficDay = { day: string; visitors: number; views: number; reports: number };
