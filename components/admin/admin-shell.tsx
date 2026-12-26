@@ -2,7 +2,7 @@
 
 import { Dialog as Drawer } from "@base-ui/react/dialog";
 import {
-  ArrowUpRightIcon, ChartLineIcon, InboxIcon, LandmarkIcon, LayoutDashboardIcon, ListPlusIcon, LogOutIcon, MenuIcon, PackageIcon, SettingsIcon, ShieldAlertIcon, TagsIcon, UsersIcon, XIcon,
+  ArrowUpRightIcon, ChartLineIcon, InboxIcon, LandmarkIcon, LayoutDashboardIcon, ListPlusIcon, LogOutIcon, MenuIcon, PackageIcon, ScanSearchIcon, SettingsIcon, ShieldAlertIcon, TagsIcon, UsersIcon, XIcon,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -19,13 +19,14 @@ import type { AdminOverview } from "@/lib/types";
 import { AdminContext, type AdminShared } from "./admin-context";
 import { SignIn } from "./sign-in";
 
-type Waiting = "flagged" | "suspect" | "messages" | "requests" | "volunteers";
+type Waiting = "flagged" | "suspect" | "messages" | "requests" | "volunteers" | "gov";
 const MENU: { title: string; links: { href: string; label: string; icon: typeof TagsIcon; count?: Waiting }[] }[] = [
   { title: "এক নজরে", links: [
     { href: "/admin", label: "ড্যাশবোর্ড", icon: LayoutDashboardIcon },
     { href: "/admin/visitors", label: "ভিজিটর", icon: ChartLineIcon },
   ] },
   { title: "যাচাই", links: [
+    { href: "/admin/review", label: "রিভিউ", icon: ScanSearchIcon, count: "gov" },
     { href: "/admin/fraud", label: "সন্দেহজনক দাম", icon: ShieldAlertIcon, count: "suspect" },
     { href: "/admin/reports", label: "দাম যাচাই", icon: TagsIcon, count: "flagged" },
   ] },

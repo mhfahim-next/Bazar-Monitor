@@ -33,8 +33,16 @@ export type MarketPrice = Spread & { market_name: string };
 export type OfficialPrice = { product_id: string; unit_bn: string; low: number; high: number; on_date: string };
 /** From the Department of Agricultural Marketing, under its own name for the good. */
 export type GovPrice = OfficialPrice & { good: number; name: string };
-/** A saved day. Each good is [its number, its unit's number, lowest, highest]. */
-export type GovDay = { on_date: string; goods: [number, number, number, number][] };
+/** A saved day. Each good is [its number, its unit's number, lowest, highest], with a 1 after that when the admin has checked an odd price and kept it. */
+export type GovDay = { on_date: string; goods: [number, number, number, number, 1?][] };
+/** An official price that is probably a typing mistake. here, country: the usual [lowest, highest] in the same place, and of all districts. chance: in percent. */
+export type GovSuspect = {
+  place: string; day: string; good: number; unit: number; low: number; high: number;
+  here: [number, number] | null; country: [number, number] | null; chance: number;
+};
+export type GovKey = [place: string, day: string, good: number, unit: number];
+/** The likeliest ones of `total`. unchecked: weeks the database has not looked through yet. */
+export type GovReview = { total: number; unchecked: number; rows: GovSuspect[] };
 export type GovStatus = {
   ran_at: string | null; error: string | null; first_day: string | null; last_day: string | null; days: number;
   /** Place-days never asked for yet. */
@@ -64,7 +72,7 @@ type Today = { visitors: number; views: number; reports: number; senders: number
 /** How full the database is, in bytes, and the years there are prices of. */
 export type Storage = { total: number; gov: number; prices: number; visits: number; gov_years: number[]; price_years: number[] };
 /** What waits for the admin, and today next to yesterday up to the same time. */
-export type AdminOverview = { flagged: number; suspect: number; messages: number; requests: number; volunteers?: number; today: Today; yesterday: Today };
+export type AdminOverview = { flagged: number; suspect: number; messages: number; requests: number; volunteers?: number; gov?: number; today: Today; yesterday: Today };
 export type TrafficDay = { day: string; visitors: number; views: number; reports: number };
 export type TrafficRow = { name: string; visitors: number; views: number };
 export type TrafficKind = "paths" | "sources" | "devices" | "browsers" | "systems" | "countries" | "divisions" | "cities" | "chosen";

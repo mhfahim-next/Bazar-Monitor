@@ -3,10 +3,10 @@
 import { updateTag } from "next/cache";
 import { TAGS } from "@/lib/cache";
 import {
-  adminAddProduct, adminBackup, adminCloseMessage, adminCloseRequest, adminDeleteOfficial, adminMessages, adminOrigins, adminOverview, adminProducts, adminRemoveSender, adminReports, adminRequests, adminReview,
+  adminAddProduct, adminBackup, adminCloseMessage, adminCloseRequest, adminDeleteOfficial, adminGovDecide, adminGovReview, adminMessages, adminOrigins, adminOverview, adminProducts, adminRemoveSender, adminReports, adminRequests, adminReview,
   adminSaveOfficial, adminSetActive, adminSetRanges, adminSetSite, adminSetTypical, adminSetVolunteer, adminStorage, adminTraffic, adminVolunteers, historyRanges, siteIsOpen,
 } from "@/lib/db";
-import type { AdminMessage, AdminOrigin, AdminOverview, AdminProduct, AdminReport, AdminRequest, AdminVolunteer, NewProduct, OfficialPrice, Storage, Traffic } from "@/lib/types";
+import type { AdminMessage, AdminOrigin, AdminOverview, AdminProduct, AdminReport, AdminRequest, AdminVolunteer, GovKey, GovReview, NewProduct, OfficialPrice, Storage, Traffic } from "@/lib/types";
 
 const MESSAGES: Record<string, string> = {
   BAD_PRODUCT: "বাংলা নাম, ইংরেজি নাম, ধরন, হিসাব আর ছবি ঠিকমতো দিন। ইংরেজি নামে শুধু ইংরেজি অক্ষর ও সংখ্যা চলবে।",
@@ -16,6 +16,8 @@ const MESSAGES: Record<string, string> = {
   "Could not find the function public.admin_set_site": "এই সুইচটা এখনো চালু হয়নি। Supabase-এর SQL Editor-এ supabase/migrations/20261226000003_site_open.sql ফাইলটা একবার চালান।",
   ...Object.fromEntries(["admin_set_ranges", "admin_storage", "admin_backup"].map((fn) => [`Could not find the function public.${fn}`,
     "এই অংশটা এখনো চালু হয়নি। Supabase-এর SQL Editor-এ supabase/migrations/20261226000005_settings.sql ফাইলটা একবার চালান।"])),
+  ...Object.fromEntries(["admin_gov_review", "admin_gov_decide"].map((fn) => [`Could not find the function public.${fn}`,
+    "এই অংশটা এখনো চালু হয়নি। Supabase-এর SQL Editor-এ supabase/migrations/20261226000006_gov_review.sql ফাইলটা একবার চালান।"])),
   "Could not find the function public.admin_volunteers": "এই অংশটা এখনো চালু হয়নি। Supabase-এর SQL Editor-এ supabase/migrations/20261226000002_volunteers.sql ফাইলটা একবার চালান।",
   "Could not find the function": "এই অংশটা এখনো চালু হয়নি। Supabase-এর SQL Editor-এ supabase/migrations/20261226000001_analytics.sql ফাইলটা একবার চালান।",
   BAD_DATE: "গত এক বছরের মধ্যের তারিখ দিন।",
@@ -61,5 +63,7 @@ export async function productsAction(): Promise<AdminResult<AdminProduct[]>> { r
 export async function addProductAction(p: NewProduct) { return attempt(() => done(adminAddProduct(p), TAGS.lists)); }
 export async function setTypicalAction(id: string, unit: string, typical: number) { return attempt(() => done(adminSetTypical(id, unit, typical))); }
 export async function setActiveAction(id: string, active: boolean) { return attempt(() => done(adminSetActive(id, active), TAGS.lists, TAGS.prices)); }
+export async function govReviewAction(state: string, days: number): Promise<AdminResult<GovReview>> { return attempt(() => adminGovReview(state, days)); }
+export async function govDecideAction(rows: GovKey[], wrong: boolean | null) { return attempt(() => done(adminGovDecide(rows, wrong), TAGS.official)); }
 export async function saveOfficialAction(o: OfficialPrice) { return attempt(() => done(adminSaveOfficial(o), TAGS.official)); }
 export async function deleteOfficialAction(o: OfficialPrice) { return attempt(() => done(adminDeleteOfficial(o), TAGS.official)); }

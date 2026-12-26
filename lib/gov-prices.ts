@@ -146,18 +146,23 @@ export const GOV_GOODS: Record<string, [number, number, string][]> = {
 const GOODS = new Map(Object.entries(GOV_GOODS).flatMap(([product_id, goods]) =>
   goods.map(([id, unit, name], order) => [id, { product_id, unit, name, order }] as const)));
 
+export const GOV_GOOD_IDS = [...GOODS.keys()];
+/** What the department calls a good, which product it is and the name of its unit. */
+export const govGood = (good: number, unit: number) => ({ ...GOODS.get(good)!, unit_bn: UNITS[unit] ?? "" });
+
 /** A row of the district report (r_...) or of the national average (a_r_...). The spelling "howest" is theirs. */
 type Row = {
   commodity_id: number; unit_retail?: number;
   r_lowestPrice?: string | null; r_highestPrice?: string | null;
   a_r_lowestPrice?: string | null; a_r_howestPrice?: string | null;
+  kept?: boolean;
 };
 
 /**
- * Leaves out prices that must be typing mistakes: the lowest above the highest, or an extra digit (1,400 to 22,000).
+ * Leaves out prices that must be typing mistakes, unless the admin has checked one and kept it: the lowest above the highest, or an extra digit (1,400 to 22,000).
  * Dates (খেজুর) really do range that widely.
  */
-const believable = (product: string, low: number, high: number) =>
+export const believable = (product: string, low: number, high: number) =>
   low > 0 && high >= low && high <= low * (product === "khejur" ? 10 : 5);
 
 export function readGovRows(rows: Row[], on_date: string): GovPrice[] {
@@ -165,14 +170,14 @@ export function readGovRows(rows: Row[], on_date: string): GovPrice[] {
     const good = GOODS.get(r.commodity_id);
     const unit = UNITS[r.unit_retail ?? good?.unit ?? 0];
     const low = Number(r.r_lowestPrice ?? r.a_r_lowestPrice), high = Number(r.r_highestPrice ?? r.a_r_howestPrice);
-    if (!good || !unit || !believable(good.product_id, low, high)) return [];
+    if (!good || !unit || !(r.kept || believable(good.product_id, low, high))) return [];
     return [{ good: r.commodity_id, product_id: good.product_id, name: good.name, unit_bn: unit, low, high, on_date }];
   });
 }
 
 export const readGovDay = ({ on_date, goods }: GovDay) =>
-  readGovRows(goods.map(([commodity_id, unit_retail, low, high]) =>
-    ({ commodity_id, unit_retail, r_lowestPrice: String(low), r_highestPrice: String(high) })), on_date);
+  readGovRows(goods.map(([commodity_id, unit_retail, low, high, kept]) =>
+    ({ commodity_id, unit_retail, r_lowestPrice: String(low), r_highestPrice: String(high), kept: !!kept })), on_date);
 
 /** Days newest first. Each good keeps its newest price, in the order of GOV_GOODS. */
 export function newestOfEach(days: GovPrice[][]): GovPrice[] {

@@ -7,9 +7,10 @@ import { createServerClient } from "@supabase/ssr";
 import { FRESH, GOV, LISTS, TAGS } from "./cache";
 import { ADMIN_COOKIE, DISTRICT_COOKIE, SUPABASE_KEY, SUPABASE_URL, VISITOR_COOKIE, VOLUNTEER_COOKIE, isDemo } from "./config";
 import type {
-  AdminMessage, AdminProduct, AdminReport, AdminRequest, District, DistrictPrice, GovDay, GovStatus, HistoryDay, Kind, KindPrice, MarketPrice, Message, MyReport, NewProduct, OfficialPrice,
+  AdminMessage, AdminProduct, AdminReport, AdminRequest, District, DistrictPrice, GovDay, GovKey, GovReview, GovStatus, HistoryDay, Kind, KindPrice, MarketPrice, Message, MyReport, NewProduct, OfficialPrice,
   AdminOrigin, AdminOverview, AdminVolunteer, NewVolunteer, Overview, PriceInput, Product, RecentReport, Sheet, SheetRow, Storage, Traffic, Volunteer, VolunteerStatus,
 } from "./types";
+import { GOV_GOOD_IDS } from "./gov-prices";
 import { ALL_RANGES } from "./history";
 import { SITE_CLOSED } from "./hosts";
 import { readOrigin, type Origin } from "./visit-info";
@@ -170,18 +171,18 @@ export async function officialLatest(product: string | null = null) {
 
 export async function govLatest(place: string) {
   "use cache";
-  cacheLife(GOV);
+  cacheLife(GOV); cacheTag(TAGS.official);
   return publicRpc<GovDay>("gov_latest", { p_place: place });
 }
 /** About a week before the newest prices. Empty until 20261225000004_gov_before.sql has run. */
 export async function govBefore(place: string) {
   "use cache";
-  cacheLife(GOV);
+  cacheLife(GOV); cacheTag(TAGS.official);
   return publicRpc<GovDay>("gov_before", { p_place: place });
 }
 export async function govDays(place: string, good: number, days: number) {
   "use cache";
-  cacheLife(GOV);
+  cacheLife(GOV); cacheTag(TAGS.official);
   return publicRpc<GovDay>("gov_history", { p_place: place, p_good: good, p_days: days });
 }
 /** For the admin, so always as it is now. Undefined until 20261225000002_gov_prices.sql has run. */
@@ -258,10 +259,17 @@ export const volunteerSave = async (market: number, day: string, rows: SheetRow[
 export const adminReports = async (kind: string) => (await adminRpc("admin_reports", { p_kind: kind })) as AdminReport[];
 export const adminOverview = async (): Promise<AdminOverview> => {
   const overview = ((await adminRpc("admin_overview")) as { data: AdminOverview }[])[0].data;
-  // Not there until 20261226000002_volunteers.sql has run.
-  const waiting = await adminRpc("admin_volunteers_waiting").catch(() => []) as { waiting: number }[];
-  return { ...overview, volunteers: waiting[0]?.waiting ?? 0 };
+  // Not there until 20261226000002_volunteers.sql and 20261226000006_gov_review.sql have run.
+  const [volunteers, gov] = await Promise.all([adminRpc("admin_volunteers_waiting"), adminRpc("admin_gov_waiting", { p_goods: GOV_GOOD_IDS })]
+    .map((asked) => asked.catch(() => []) as Promise<{ waiting: number }[]>));
+  return { ...overview, volunteers: volunteers[0]?.waiting ?? 0, gov: gov[0]?.waiting ?? 0 };
 };
+export const adminGovReview = async (state: string, days: number) =>
+  ((await adminRpc("admin_gov_review", { p_goods: GOV_GOOD_IDS, p_state: state, p_days: days })) as { data: GovReview }[])[0].data;
+/** Each row is [place, day, good, unit]. `wrong` null takes the decision back. */
+export const adminGovDecide = (rows: GovKey[], wrong: boolean | null) =>
+  // The local database takes text here, Supabase the list itself.
+  adminRpc("admin_gov_decide", { p_rows: isDemo ? JSON.stringify(rows) : rows, p_wrong: wrong });
 /** What proxy.ts goes by too: SITE_CLOSED counts until the admin has chosen for the first time. */
 export const siteIsOpen = async () => (await publicRpc<{ is_open: boolean }>("site_open"))[0]?.is_open ?? !SITE_CLOSED;
 export const adminSetSite = (open: boolean) => adminRpc("admin_set_site", { p_open: open });
