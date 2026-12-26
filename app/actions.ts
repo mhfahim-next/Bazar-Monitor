@@ -2,7 +2,10 @@
 
 import { updateTag } from "next/cache";
 import { TAGS } from "@/lib/cache";
-import { deleteMyReport, flagReport, listMarkets, myReports, requestProduct, sendMessage, submitPrice } from "@/lib/db";
+import type { MyWork } from "@/lib/badges";
+import { comparePrice, deleteMyReport, flagReport, listDistricts, listMarkets, myReports, myWork, requestProduct, sendMessage, submitPrice } from "@/lib/db";
+import { type Deal, officialOf } from "@/lib/deal";
+import { govPrices } from "@/lib/gov";
 import type { Message, MyReport, PriceInput } from "@/lib/types";
 
 const MESSAGES: Record<string, string> = {
@@ -41,8 +44,22 @@ async function attempt(work: () => Promise<unknown>, otherwise: string): Promise
 /** The kept prices are out of date now, on the server and in this browser. */
 const pricesChanged = () => updateTag(TAGS.prices);
 
-export async function submitPriceAction(input: PriceInput): Promise<Result> {
-  return attempt(() => submitPrice(input).then(pricesChanged), "দাম জমা হয়নি। একটু পরে আবার চেষ্টা করুন।");
+/** Besides whether it went in: how the price compares, and what the badges are counted from now. */
+export async function submitPriceAction(input: PriceInput): Promise<Result & { deal?: Deal; work?: MyWork }> {
+  let id = 0;
+  const res = await attempt(async () => { id = await submitPrice(input); pricesChanged(); }, "দাম জমা হয়নি। একটু পরে আবার চেষ্টা করুন।");
+  if (res.error) return res;
+  // The price is in. Whatever fails from here on is only left out.
+  const [deal, work] = await Promise.all([dealOf(id, input).catch((e) => { console.error("A price could not be compared:", e); return undefined; }), myWork()]);
+  return { deal, work };
+}
+
+async function dealOf(id: number, p: PriceInput): Promise<Deal> {
+  const [found, here, country, districts] = await Promise.all([comparePrice(id), govPrices(p.district), govPrices(null), listDistricts()]);
+  return {
+    paid: p.total / p.quantity, quantity: p.quantity, unit: p.unit, district: districts.find((d) => d.id === p.district)?.name_bn ?? "",
+    buyers: found?.buyers ?? null, official: officialOf(p, here?.prices ?? [], country?.prices ?? []), first: found?.first ?? false,
+  };
 }
 export async function flagReportAction(id: number): Promise<Result> {
   return attempt(() => flagReport(id).then(pricesChanged), "জানানো যায়নি। একটু পরে আবার চেষ্টা করুন।");
@@ -59,8 +76,9 @@ export async function marketsAction(district: string): Promise<string[]> {
   return listMarkets(district);
 }
 
-export async function myReportsAction(): Promise<MyReport[]> {
-  return myReports();
+export async function myPricesAction(): Promise<{ rows: MyReport[]; work?: MyWork }> {
+  const [rows, work] = await Promise.all([myReports(), myWork()]);
+  return { rows, work };
 }
 
 export async function deleteReportAction(id: number) {

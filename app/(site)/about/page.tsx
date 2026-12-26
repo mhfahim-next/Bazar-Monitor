@@ -7,7 +7,7 @@ import { Source } from "@/components/source-dot";
 import { buttonVariants } from "@/components/ui/button";
 import { GOV_PAGE } from "@/lib/gov";
 
-export const metadata: Metadata = { title: "আমাদের সম্পর্কে", description: "বাজার মনিটর কী, দাম কোথা থেকে আসে, আর কীভাবে হিসাব হয়।" };
+export const metadata: Metadata = { title: "আমাদের সম্পর্কে", description: "বাজার মনিটর কী, দাম কোথা থেকে আসে, আর কীভাবে হিসাব হয়।", alternates: { canonical: "/about" } };
 
 export default function Page() {
   return (
@@ -25,7 +25,7 @@ export default function Page() {
             <div>
               <dt className="mb-1 font-semibold"><Source official>সরকারি দাম</Source></dt>
               <dd className="text-muted-foreground">
-                কৃষি বিপণন অধিদপ্তরের প্রকাশ করা খুচরা দাম, কোনো বদল ছাড়া। ক্রেতাদের দামের সঙ্গে মেশানো হয় না।{" "}
+                কৃষি বিপণন অধিদপ্তরের প্রকাশ করা খুচরা দাম। ক্রেতাদের দামের সঙ্গে মেশানো হয় না। স্পষ্ট লেখার ভুল (যেমন একটা শূন্য বেশি) যাচাই করে বাদ দেওয়া বা ঠিক করা হয়, ঠিক করা দামের পাশে “সংশোধিত” লেখা থাকে।{" "}
                 <a href={GOV_PAGE} target="_blank" rel="noreferrer" className="font-medium text-foreground underline underline-offset-4">সরকারি পাতা</a>
               </dd>
             </div>

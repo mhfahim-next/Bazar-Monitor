@@ -1,6 +1,6 @@
 "use client";
 
-import { InfoIcon, ListChecksIcon, MailIcon, PlusIcon, StoreIcon, UserRoundIcon } from "lucide-react";
+import { InfoIcon, ListChecksIcon, MailIcon, PlusIcon, StoreIcon, UserRoundIcon, WalletIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { buttonVariants } from "@/components/ui/button";
 import { num } from "@/lib/format";
@@ -14,8 +14,9 @@ const LINKS = [
   { href: "/add", label: "দাম দিন", icon: PlusIcon },
   { href: "/my", label: "আমার দাম", icon: UserRoundIcon },
 ];
-// On smaller screens these two are only in the footer.
+// On smaller screens these are only in the footer.
 const MORE = [
+  { href: "/cost", label: "মাসের খরচ", icon: WalletIcon },
   { href: "/about", label: "আমাদের সম্পর্কে", icon: InfoIcon },
   { href: "/contact", label: "যোগাযোগ", icon: MailIcon },
 ];

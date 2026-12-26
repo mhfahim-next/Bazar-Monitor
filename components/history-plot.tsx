@@ -2,7 +2,7 @@
 
 import { Area, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { dayLabel, monthLabel, num, taka, takaRange } from "@/lib/format";
+import { FIXED, dayLabel, monthLabel, num, taka, takaRange } from "@/lib/format";
 import { LONG, type Row, dayOf, isoOf } from "./history-chart";
 import { Source } from "./source-dot";
 
@@ -67,6 +67,7 @@ function Reading({ row: { b, o }, official }: { row: Row; official: boolean }) {
       <Source official={official} className="text-muted-foreground">{official ? CONFIG.official.label : CONFIG.buyers.label}</Source>
       <span className="text-right">
         <b className="font-semibold tabular-nums">{official ? takaRange(o!.low, o!.high) : taka(b!.median)}</b>
+        {official && o!.fixed && <span className="block text-xs text-muted-foreground">{FIXED}</span>}
         {!official && <span className="block text-xs text-muted-foreground">{b!.low !== b!.high && `${takaRange(b!.low, b!.high)}, `}{num(b!.reports)}টি দাম</span>}
       </span>
     </div>

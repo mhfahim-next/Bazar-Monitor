@@ -3,7 +3,7 @@ import type { GovPrice, Overview, Product } from "./types";
 
 export type ListItem = { id: string; unit: string; qty: number };
 /** What one unit costs. A buyers' price has the same low and high. `country`: not from the chosen district. */
-export type ListPrice = { low: number; high: number; official: boolean; country: boolean };
+export type ListPrice = { low: number; high: number; official: boolean; country: boolean; fixed?: true };
 /** Keyed by priceKey(). */
 export type PriceBook = Record<string, ListPrice>;
 export type ListRow = { item: ListItem; product: Product; price: ListPrice | null };
@@ -46,7 +46,7 @@ export function buildPriceBook(products: Product[], here: Sources, country: Sour
     const o = buyers.find((x) => x.product_id === id && x.unit_bn === unit);
     const same = official.filter((x) => x.product_id === id && x.unit_bn === unit);
     if (o?.median) return { low: o.median, high: o.median, official: false, country: isCountry };
-    if (same.length) return { low: Math.min(...same.map((x) => x.low)), high: Math.max(...same.map((x) => x.high)), official: true, country: isCountry };
+    if (same.length) return { low: Math.min(...same.map((x) => x.low)), high: Math.max(...same.map((x) => x.high)), official: true, country: isCountry, ...(same.some((x) => x.fixed) && { fixed: true as const }) };
     return o?.last_price ? { low: o.last_price, high: o.last_price, official: false, country: isCountry } : null;
   };
   const book: PriceBook = {};

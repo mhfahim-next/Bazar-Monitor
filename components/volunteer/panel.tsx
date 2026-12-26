@@ -12,7 +12,7 @@ import { signOut } from "@/lib/account";
 import { VOLUNTEER_COOKIE, isDemo } from "@/lib/config";
 import { dhakaToday } from "@/lib/format";
 import type { District, Overview, Product, Volunteer } from "@/lib/types";
-import { Join, SignIn } from "./join";
+import { Join, NewPassword, SignIn } from "./join";
 import { Markets } from "./markets";
 import { Sheet } from "./sheet";
 
@@ -72,7 +72,7 @@ export function VolunteerPanel({ products, districts, prices, today: first }: Li
   const leave = async () => { await signOut(VOLUNTEER_COOKIE); setMe(null); setState("out"); };
   const market = me?.markets.find((m) => m.id === open);
 
-  if (state === "in" && me?.status === "active" && market) return (
+  if (state === "in" && me?.status === "active" && !me.new_password && market) return (
     <Sheet key={market.id} {...lists} market={market} onBack={() => go(null)} onLost={lost} />
   );
   return (
@@ -91,6 +91,7 @@ export function VolunteerPanel({ products, districts, prices, today: first }: Li
           : <p className="py-16 text-center text-muted-foreground" role="status">দেখা হচ্ছে…</p>)
           : state === "out" ? <SignIn districts={districts} onDone={check} onAnswer={take} />
           : !me ? <Join districts={districts} onAnswer={take} />
+          : me.new_password ? <NewPassword onAnswer={take} />
           : me.status === "active" ? <Markets me={me} districts={districts} today={today} onOpen={go} onAnswer={take} />
           : (
             <section className="grid justify-items-center gap-3 rounded-2xl border bg-card px-6 py-12 text-center shadow-xs">

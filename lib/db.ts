@@ -7,12 +7,15 @@ import { createServerClient } from "@supabase/ssr";
 import { FRESH, GOV, LISTS, TAGS } from "./cache";
 import { ADMIN_COOKIE, DISTRICT_COOKIE, SUPABASE_KEY, SUPABASE_URL, VISITOR_COOKIE, VOLUNTEER_COOKIE, isDemo } from "./config";
 import type {
-  AdminMessage, AdminProduct, AdminReport, AdminRequest, District, DistrictPrice, GovDay, GovKey, GovReview, GovStatus, HistoryDay, Kind, KindPrice, MarketPrice, Message, MyReport, NewProduct, OfficialPrice,
-  AdminOrigin, AdminOverview, AdminVolunteer, NewVolunteer, Overview, PriceInput, Product, RecentReport, Sheet, SheetRow, Storage, Traffic, Volunteer, VolunteerStatus,
+  AdminMessage, AdminProduct, AdminReport, AdminRequest, District, DistrictPrice, GovDay, GovFix, GovKey, GovReview, GovStatus, HistoryDay, Kind, KindPrice, MarketPrice, Message, MyReport, NewProduct, OfficialPrice,
+  AdminOrigin, AdminOverview, AdminVolunteer, NewVolunteer, Notice, Overview, PriceInput, Product, RecentReport, Sheet, SheetRow, Storage, Traffic, Volunteer, VolunteerBoard, VolunteerMonth, VolunteerStatus,
 } from "./types";
+import type { MyWork } from "./badges";
+import type { Buyers } from "./deal";
 import { GOV_GOOD_IDS } from "./gov-prices";
 import { ALL_RANGES } from "./history";
 import { SITE_CLOSED } from "./hosts";
+import { MOST } from "./my-spending";
 import { readOrigin, type Origin } from "./visit-info";
 
 type Args = Record<string, unknown>;
@@ -185,6 +188,12 @@ export async function govDays(place: string, good: number, days: number) {
   cacheLife(GOV); cacheTag(TAGS.official);
   return publicRpc<GovDay>("gov_history", { p_place: place, p_good: good, p_days: days });
 }
+/** The kinds of one product in every district. Empty until 20261226000007_volunteers_and_map.sql has run. */
+export async function govPlaces(goods: number[]) {
+  "use cache";
+  cacheLife(GOV); cacheTag(TAGS.official);
+  return publicRpc<GovDay & { place: string }>("gov_places", { p_goods: goods });
+}
 /** For the admin, so always as it is now. Undefined until 20261225000002_gov_prices.sql has run. */
 export const govStatus = async () => {
   await connection();
@@ -198,8 +207,23 @@ export const submitPrice = async (p: PriceInput) => {
   }, true);
   if (id === null) throw new Error("NOT_SIGNED_IN");
   // The local database answers with a row, Supabase with the number itself.
-  await recordOrigin(typeof id === "object" ? (id as { submit_price: number }[])[0].submit_price : (id as number));
+  const report = typeof id === "object" ? (id as { submit_price: number }[])[0].submit_price : (id as number);
+  await recordOrigin(report);
+  return report;
 };
+
+/** Both undefined until 20261226000010_my_prices.sql has run. */
+async function extra<T>(fn: string, args: Args = {}): Promise<T | undefined> {
+  try {
+    return ((await userRpc(fn, args)) as { data: T }[] | null)?.[0]?.data;
+  } catch (e) {
+    if (!(e as Error).message.includes("Could not find the function")) console.error(`${fn}:`, (e as Error).message);
+  }
+}
+/** What others paid for the same thing as this price of the person asking. */
+export const comparePrice = (report: number) => extra<{ buyers: Buyers | null; first: boolean }>("compare_price", { p_id: report });
+/** What this person's badges are counted from. */
+export const myWork = () => extra<MyWork>("my_work");
 
 const originArgs = (o: Origin) => ({
   p_device: o.device, p_browser: o.browser, p_os: o.os, p_country: o.country, p_region: o.region, p_city: o.city,
@@ -227,7 +251,7 @@ async function noteOrigin(save: (args: Args) => Promise<unknown>) {
   }
 }
 
-export const myReports = async () => withUnit(((await userRpc("my_reports", {})) ?? []) as MyReport[]);
+export const myReports = async () => withUnit(((await userRpc("my_reports", { p_limit: MOST })) ?? []) as MyReport[]);
 export const deleteMyReport = (id: number) => userRpc("delete_my_report", { p_id: id });
 export const flagReport = async (id: number) => {
   if (await userRpc("flag_report", { p_id: id }, true) === null) throw new Error("NOT_SIGNED_IN");
@@ -241,9 +265,13 @@ export const requestProduct = async (name: string) => {
 
 /** Undefined when this account has not joined yet. */
 export const volunteerMe = async () => ((await volunteerRpc("volunteer_me")) as { data: Volunteer }[])[0]?.data;
+export const volunteerPasswordDone = () => volunteerRpc("volunteer_password_done");
 export const volunteerJoin = (v: NewVolunteer) => volunteerRpc("volunteer_join", { p_name: v.name, p_contact: v.contact, p_district: v.district });
 export const volunteerAddMarket = (district: string, name: string) => volunteerRpc("volunteer_add_market", { p_district: district, p_name: name });
 export const volunteerDropMarket = (market: number) => volunteerRpc("volunteer_drop_market", { p_market: market });
+/** These two need 20261226000009_volunteer_work.sql. */
+export const volunteerBoard = async () => ((await volunteerRpc("volunteer_board")) as { data: VolunteerBoard }[])[0].data;
+export const volunteerShowName = (show: boolean) => volunteerRpc("volunteer_show_name", { p_show: show });
 export const volunteerSheet = async (market: number, day: string) =>
   ((await volunteerRpc("volunteer_sheet", { p_market: market, p_day: day })) as { data: Sheet }[])[0].data;
 /** The reason for each refused product. */
@@ -267,6 +295,8 @@ export const adminOverview = async (): Promise<AdminOverview> => {
 export const adminGovReview = async (state: string, days: number) =>
   ((await adminRpc("admin_gov_review", { p_goods: GOV_GOOD_IDS, p_state: state, p_days: days })) as { data: GovReview }[])[0].data;
 /** Each row is [place, day, good, unit]. `wrong` null takes the decision back. */
+/** The prices as they should have been written. The site then shows them as corrected. */
+export const adminGovCorrect = (rows: GovFix[]) => adminRpc("admin_gov_correct", { p_rows: isDemo ? JSON.stringify(rows) : rows });
 export const adminGovDecide = (rows: GovKey[], wrong: boolean | null) =>
   // The local database takes text here, Supabase the list itself.
   adminRpc("admin_gov_decide", { p_rows: isDemo ? JSON.stringify(rows) : rows, p_wrong: wrong });
@@ -280,7 +310,20 @@ export const adminBackup = async (what: string, year: number, after: string | nu
   const rows = (await adminRpc("admin_backup", { p_what: what, p_year: year, p_after: after })) as { key: string; data: Record<string, unknown> }[];
   return { rows: rows.map((r) => r.data), next: rows.length < 1000 ? null : rows[rows.length - 1].key };
 };
-export const adminVolunteers = async () => (await adminRpc("admin_volunteers")) as AdminVolunteer[];
+export async function adminVolunteers(): Promise<AdminVolunteer[]> {
+  // The work of the months is not there until 20261226000009_volunteer_work.sql has run.
+  const [rows, work] = await Promise.all([
+    adminRpc("admin_volunteers") as Promise<Omit<AdminVolunteer, "work">[]>,
+    (adminRpc("admin_volunteer_work") as Promise<(VolunteerMonth & { user_id: string })[]>).catch(() => []),
+  ]);
+  return rows.map((v) => ({ ...v, work: work.filter((w) => w.user_id === v.user_id) }));
+}
+/** The new password is only in this answer: the database keeps no readable copy. */
+export const adminResetVolunteer = async (user: string) => ((await adminRpc("admin_reset_volunteer", { p_user: user })) as { email: string; password: string }[])[0];
+/** Undefined while it is off. */
+export const adminNotice = async () => ((await adminRpc("admin_notice_state")) as Notice[])[0];
+export const adminSetNotice = async (link: string | null) => ((await adminRpc("admin_set_notice", { p_link: link })) as Notice[])[0];
+export const adminTryNotice = async () => ((await adminRpc("admin_try_notice")) as { error: string | null }[])[0].error;
 export const adminSetVolunteer = (user: string, status: Exclude<VolunteerStatus, "waiting">) =>
   adminRpc("admin_set_volunteer", { p_user: user, p_status: status });
 export const adminTraffic = async (days: number) => ((await adminRpc("admin_traffic", { p_days: days })) as { data: Traffic }[])[0].data;

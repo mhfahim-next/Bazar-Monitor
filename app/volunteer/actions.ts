@@ -2,8 +2,8 @@
 
 import { updateTag } from "next/cache";
 import { TAGS } from "@/lib/cache";
-import { volunteerAddMarket, volunteerDropMarket, volunteerJoin, volunteerMe, volunteerSave, volunteerSheet } from "@/lib/db";
-import type { NewVolunteer, Sheet, SheetRow, Volunteer } from "@/lib/types";
+import { volunteerAddMarket, volunteerBoard, volunteerDropMarket, volunteerJoin, volunteerMe, volunteerPasswordDone, volunteerSave, volunteerSheet, volunteerShowName } from "@/lib/db";
+import type { NewVolunteer, Sheet, SheetRow, Volunteer, VolunteerBoard } from "@/lib/types";
 
 const MESSAGES: Record<string, string> = {
   NOT_VOLUNTEER: "আপনার অ্যাকাউন্ট এখন চালু নেই। পেজটা রিফ্রেশ করুন।",
@@ -40,11 +40,16 @@ const me = async () => (await volunteerMe()) ?? null;
 /** Null for an account that has not joined yet. */
 export async function meAction(): Promise<Answer<Volunteer | null>> { return attempt(me); }
 export async function joinAction(v: NewVolunteer): Promise<Answer<Volunteer | null>> { return attempt(async () => { await volunteerJoin(v); return me(); }); }
+export async function passwordDoneAction(): Promise<Answer<Volunteer | null>> { return attempt(async () => { await volunteerPasswordDone(); return me(); }); }
 export async function addMarketAction(district: string, name: string): Promise<Answer<Volunteer | null>> {
   return attempt(async () => { await volunteerAddMarket(district, name); return me(); });
 }
 export async function dropMarketAction(market: number): Promise<Answer<Volunteer | null>> {
   return attempt(async () => { await volunteerDropMarket(market); return me(); });
+}
+export async function boardAction(): Promise<Answer<VolunteerBoard>> { return attempt(volunteerBoard); }
+export async function showNameAction(show: boolean): Promise<Answer<VolunteerBoard>> {
+  return attempt(async () => { await volunteerShowName(show); return volunteerBoard(); });
 }
 export async function sheetAction(market: number, day: string): Promise<Answer<Sheet>> { return attempt(() => volunteerSheet(market, day)); }
 

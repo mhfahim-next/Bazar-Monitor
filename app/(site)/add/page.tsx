@@ -7,12 +7,12 @@ import { today } from "@/lib/cache";
 import { currentDistrict, listDistricts, listKinds, listProducts, priceOverview } from "@/lib/db";
 
 
-export const metadata: Metadata = { title: "দাম দিন" };
+export const metadata: Metadata = { title: "দাম দিন", description: "আজ বাজারে কী কত দিয়ে কিনলেন জানিয়ে দিন। নাম বা ফোন নম্বর লাগে না।", alternates: { canonical: "/add" } };
 
 export default function Page({ searchParams }: PageProps<"/add">) {
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader title="কত দিয়ে কিনলেন?" />
+      <PageHeader title="কত দিয়ে কিনলেন?">দাম দিলেই দেখবেন অন্যদের চেয়ে কম পড়ল না বেশি।</PageHeader>
       <Suspense fallback={<Loading label="একটু অপেক্ষা করুন…" />}>
         <Form searchParams={searchParams} />
       </Suspense>

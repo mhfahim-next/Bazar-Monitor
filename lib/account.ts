@@ -46,4 +46,12 @@ export const signUp = (cookie: string, email: string, password: string, ask: Ask
     return error ?? (data.session ? null : { code: "email_not_confirmed" });
   });
 
+/** For an account that is signed in. The answer is what went wrong, or empty. */
+export async function changePassword(cookie: string, password: string) {
+  try {
+    const { error } = await client(cookie).auth.updateUser({ password });
+    return !error ? "" : error.code === "same_password" ? "আগেরটার চেয়ে আলাদা একটা পাসওয়ার্ড দিন।" : PROBLEMS[error.code ?? ""] ?? `কাজটা হয়নি। ${LATER}`;
+  } catch { return "ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।"; }
+}
+
 export const signOut = (cookie: string) => client(cookie).auth.signOut({ scope: "local" });

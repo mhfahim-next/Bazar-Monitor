@@ -1,5 +1,5 @@
 import { PlusIcon } from "lucide-react";
-import { dayLabel, num, taka, takaRange } from "@/lib/format";
+import { FIXED, dayLabel, num, taka, takaRange } from "@/lib/format";
 import type { GovSummary, Overview, Product } from "@/lib/types";
 import { priceIn } from "@/lib/units";
 import { Change } from "./change";
@@ -19,7 +19,7 @@ export function PriceCard({ product: p, prices, official, newest, at }: {
   const o = rows.find((r) => r.median) ?? rows[0];
   const unit = o?.unit_bn ?? p.unit_bn;
   const others = rows.filter((r) => r !== o && r.median);
-  const officialDay = official && official.on_date !== newest ? `, ${dayLabel(official.on_date)}` : "";
+  const officialDay = `${official && official.on_date !== newest ? `, ${dayLabel(official.on_date)}` : ""}${official?.fixed ? `, ${FIXED}` : ""}`;
   const buyers = o?.median ? { price: o.median, note: `, ${num(o.reports)}টি দাম` }
     : o?.last_price ? { price: o.last_price, note: `, ${dayLabel(o.last_on!)}` } : null;
   const fresh = !!o?.median;

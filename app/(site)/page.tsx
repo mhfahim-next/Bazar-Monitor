@@ -1,5 +1,7 @@
 import { ArrowUpRightIcon, ListChecksIcon, PlusIcon } from "lucide-react";
+import type { Metadata } from "next";
 import { Suspense } from "react";
+import { CostStrip, CostStripLoading } from "@/components/cost-strip";
 import { DistrictSelect } from "@/components/district-select";
 import { Loading } from "@/components/loading";
 import { Produce } from "@/components/produce";
@@ -18,10 +20,32 @@ import { currentDistrict, listDistricts, listProducts, priceOverview, recentRepo
 import { dayLabel, num } from "@/lib/format";
 import { GOV_PAGE, govPrices } from "@/lib/gov";
 import { summarise } from "@/lib/gov-prices";
+import { SITE_URL } from "@/lib/hosts";
 import { cn } from "@/lib/utils";
 
+/** Each district's list is a page of its own for search engines. */
+export async function generateMetadata({ searchParams }: PageProps<"/">): Promise<Metadata> {
+  const district = await currentDistrict((await searchParams).district);
+  if (!district) return { alternates: { canonical: "/" } };
+  return {
+    title: `${district.name_bn} জেলার আজকের বাজারদর`,
+    description: `${district.name_bn} জেলায় (${district.name_en}) আজ চাল, ডাল, পেঁয়াজ, সবজি, মাছ, মাংস আর ডিমের দাম কত। গত সপ্তাহের চেয়ে কোনটা বাড়ল, কোনটা কমল।`,
+    alternates: { canonical: `/?district=${district.id}` },
+  };
+}
+
+// The name search engines show above the address.
+const SITE = JSON.stringify({
+  "@context": "https://schema.org", "@type": "WebSite", name: "বাজার মনিটর", alternateName: ["Bazar Monitor", "Bazar Monitor BD"], url: `${SITE_URL}/`, inLanguage: "bn",
+});
+
 export default function Page({ searchParams }: PageProps<"/">) {
-  return <Suspense fallback={<Loading />}><Home searchParams={searchParams} /></Suspense>;
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: SITE }} />
+      <Suspense fallback={<Loading />}><Home searchParams={searchParams} /></Suspense>
+    </>
+  );
 }
 
 async function Home({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
@@ -74,6 +98,7 @@ async function Home({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
           </div>
         )}
       </section>
+      {gov && <Suspense key={`cost ${id}`} fallback={<CostStripLoading />}><CostStrip district={id} /></Suspense>}
       {recent.length > 0 && <RecentCarousel key={id} rows={recent} products={products} districts={districts} today={day} />}
       <PriceBoard products={products} prices={prices} official={official} district={id} />
       <section className="relative isolate overflow-hidden rounded-3xl border bg-card px-6 py-12 text-center sm:py-20">

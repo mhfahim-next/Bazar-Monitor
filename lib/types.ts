@@ -8,7 +8,7 @@ export type Product = {
 };
 type Spread = { median: number; low: number; high: number; reports: number };
 /** What a history chart draws. An official price has only a lowest and a highest. */
-export type ChartDay = { day: string; low: number; high: number; median?: number; reports?: number };
+export type ChartDay = { day: string; low: number; high: number; median?: number; reports?: number; fixed?: true };
 export type Overview = {
   product_id: string; unit_bn: string; median: number | null; low: number | null; high: number | null;
   reports: number; prev_median: number | null; last_price: number | null; last_on: string | null;
@@ -31,16 +31,19 @@ export type PriceInput = {
 };
 export type MarketPrice = Spread & { market_name: string };
 export type OfficialPrice = { product_id: string; unit_bn: string; low: number; high: number; on_date: string };
+/** `fixed`: the admin corrected a typing mistake, so this is not what the department wrote. Wherever such a price is shown, that is said. */
+type Fixed = { fixed?: true };
 /** From the Department of Agricultural Marketing, under its own name for the good. */
-export type GovPrice = OfficialPrice & { good: number; name: string };
-/** A saved day. Each good is [its number, its unit's number, lowest, highest], with a 1 after that when the admin has checked an odd price and kept it. */
-export type GovDay = { on_date: string; goods: [number, number, number, number, 1?][] };
-/** An official price that is probably a typing mistake. here, country: the usual [lowest, highest] in the same place, and of all districts. chance: in percent. */
+export type GovPrice = OfficialPrice & { good: number; name: string } & Fixed;
+/** A saved day. Each good is [its number, its unit's number, lowest, highest], with a 1 after that when the admin has checked an odd price and kept it, or a 2 when the admin has corrected it. */
+export type GovDay = { on_date: string; goods: [number, number, number, number, (1 | 2)?][] };
+/** An official price that is probably a typing mistake. here, country: the usual [lowest, highest] in the same place, and of all districts. chance: in percent. fixed: what the admin wrote instead. */
 export type GovSuspect = {
   place: string; day: string; good: number; unit: number; low: number; high: number;
-  here: [number, number] | null; country: [number, number] | null; chance: number;
+  here: [number, number] | null; country: [number, number] | null; chance: number; fixed?: [number, number] | null;
 };
 export type GovKey = [place: string, day: string, good: number, unit: number];
+export type GovFix = [...GovKey, low: number, high: number];
 /** The likeliest ones of `total`. unchecked: weeks the database has not looked through yet. */
 export type GovReview = { total: number; unchecked: number; rows: GovSuspect[] };
 export type GovStatus = {
@@ -51,7 +54,7 @@ export type GovStatus = {
 /** `before` holds older prices to compare with: of a week earlier, or of the day before. */
 export type GovPrices = { prices: GovPrice[]; before: GovPrice[]; failed: boolean };
 /** Every kind of a product together, from the cheapest to the dearest. */
-export type GovSummary = OfficialPrice & { trend: GovTrend | null };
+export type GovSummary = OfficialPrice & { trend: GovTrend | null } & Fixed;
 /** The middle price now and on an earlier day, counting only the kinds that have both. */
 export type GovTrend = { now: number; before: number; since: string };
 
@@ -94,7 +97,19 @@ export type AdminOrigin = MyReport & {
 export type VolunteerStatus = "waiting" | "active" | "stopped";
 /** `others`: how many more volunteers write down this market. */
 export type VolunteerMarket = { id: number; district_id: string; name: string; others: number; today: number; last_on: string | null };
-export type Volunteer = { name: string; district_id: string; status: VolunteerStatus; markets: VolunteerMarket[] };
+/** One district's official price of one good. */
+export type GovPlace = GovPrice & { place: string };
+/** One kind of a product, with the districts that have a price of it, cheapest first. */
+export type GovKind = { good: number; name: string; unit_bn: string; rows: GovPlace[] };
+/** new_password: the admin gave this password, so it is time to choose another. */
+export type Volunteer = { name: string; district_id: string; status: VolunteerStatus; markets: VolunteerMarket[]; new_password?: boolean };
+/** One volunteer's work in a month such as 2026-12. */
+export type VolunteerMonth = { month: string; prices: number; days: number; markets: string[] };
+/** `name` is null for somebody who did not agree to have it shown. */
+export type VolunteerRank = { place: number; name: string | null; district_id: string; prices: number; days: number; me: boolean };
+export type VolunteerBoard = { month: string; show_name: boolean; now: VolunteerRank[]; last: VolunteerRank[]; mine: VolunteerMonth[] };
+/** Where the admin's phone hears of new volunteers: a topic on ntfy.sh, and what went wrong the last time. */
+export type Notice = { topic: string; error: string | null };
 export type NewVolunteer = { name: string; contact: string; district: string };
 /** One line of a market's sheet. Without a total, the price written before is taken away. */
 export type SheetRow = { product: string; unit: string; quantity: number; total: number | null };
@@ -102,4 +117,6 @@ export type Sheet = { mine: (SheetRow & { total: number })[]; last: { product: s
 export type AdminVolunteer = {
   user_id: string; name: string; contact: string; district_id: string; status: VolunteerStatus; joined_on: string;
   markets: { name: string; district_id: string }[]; week: number; total: number; hidden: number; last_on: string | null;
+  /** This month and the last one, where they gave anything. */
+  work: VolunteerMonth[];
 };

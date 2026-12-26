@@ -2,11 +2,14 @@
 
 import { updateTag } from "next/cache";
 import { TAGS } from "@/lib/cache";
+import { govPrices } from "@/lib/gov";
+import { summarise } from "@/lib/gov-prices";
+import { SITE_URL } from "@/lib/hosts";
 import {
-  adminAddProduct, adminBackup, adminCloseMessage, adminCloseRequest, adminDeleteOfficial, adminGovDecide, adminGovReview, adminMessages, adminOrigins, adminOverview, adminProducts, adminRemoveSender, adminReports, adminRequests, adminReview,
-  adminSaveOfficial, adminSetActive, adminSetRanges, adminSetSite, adminSetTypical, adminSetVolunteer, adminStorage, adminTraffic, adminVolunteers, historyRanges, siteIsOpen,
+  adminAddProduct, adminBackup, adminCloseMessage, adminCloseRequest, adminDeleteOfficial, adminGovCorrect, adminGovDecide, adminGovReview, adminMessages, adminNotice, adminOrigins, adminOverview, adminProducts, adminRemoveSender, adminReports, adminRequests, adminResetVolunteer, adminReview,
+  adminSaveOfficial, adminSetActive, adminSetNotice, adminSetRanges, adminSetSite, adminSetTypical, adminSetVolunteer, adminStorage, adminTraffic, adminTryNotice, adminVolunteers, historyRanges, listProducts, siteIsOpen,
 } from "@/lib/db";
-import type { AdminMessage, AdminOrigin, AdminOverview, AdminProduct, AdminReport, AdminRequest, AdminVolunteer, GovKey, GovReview, NewProduct, OfficialPrice, Storage, Traffic } from "@/lib/types";
+import type { AdminMessage, AdminOrigin, AdminOverview, AdminProduct, AdminReport, AdminRequest, AdminVolunteer, GovFix, GovKey, GovReview, GovSummary, NewProduct, Notice, OfficialPrice, Storage, Traffic } from "@/lib/types";
 
 const MESSAGES: Record<string, string> = {
   BAD_PRODUCT: "বাংলা নাম, ইংরেজি নাম, ধরন, হিসাব আর ছবি ঠিকমতো দিন। ইংরেজি নামে শুধু ইংরেজি অক্ষর ও সংখ্যা চলবে।",
@@ -18,6 +21,10 @@ const MESSAGES: Record<string, string> = {
     "এই অংশটা এখনো চালু হয়নি। Supabase-এর SQL Editor-এ supabase/migrations/20261226000005_settings.sql ফাইলটা একবার চালান।"])),
   ...Object.fromEntries(["admin_gov_review", "admin_gov_decide"].map((fn) => [`Could not find the function public.${fn}`,
     "এই অংশটা এখনো চালু হয়নি। Supabase-এর SQL Editor-এ supabase/migrations/20261226000006_gov_review.sql ফাইলটা একবার চালান।"])),
+  "Could not find the function public.admin_gov_correct":
+    "দাম ঠিক করার অংশটা এখনো চালু হয়নি। Supabase-এর SQL Editor-এ supabase/migrations/20261226000011_gov_correct.sql ফাইলটা একবার চালান।",
+  ...Object.fromEntries(["admin_reset_volunteer", "admin_notice_state", "admin_set_notice", "admin_try_notice"].map((fn) => [`Could not find the function public.${fn}`,
+    "এই অংশটা এখনো চালু হয়নি। Supabase-এর SQL Editor-এ supabase/migrations/20261226000007_volunteers_and_map.sql ফাইলটা একবার চালান।"])),
   "Could not find the function public.admin_volunteers": "এই অংশটা এখনো চালু হয়নি। Supabase-এর SQL Editor-এ supabase/migrations/20261226000002_volunteers.sql ফাইলটা একবার চালান।",
   "Could not find the function": "এই অংশটা এখনো চালু হয়নি। Supabase-এর SQL Editor-এ supabase/migrations/20261226000001_analytics.sql ফাইলটা একবার চালান।",
   BAD_DATE: "গত এক বছরের মধ্যের তারিখ দিন।",
@@ -55,6 +62,11 @@ export async function reportsAction(kind: string): Promise<AdminResult<AdminRepo
 export async function reviewAction(id: number, hide: boolean) { return attempt(() => done(adminReview(id, hide), TAGS.prices)); }
 export async function volunteersAction(): Promise<AdminResult<AdminVolunteer[]>> { return attempt(adminVolunteers); }
 export async function setVolunteerAction(user: string, status: "active" | "stopped") { return attempt(() => done(adminSetVolunteer(user, status))); }
+export async function resetVolunteerAction(user: string) { return attempt(() => adminResetVolunteer(user)); }
+export async function noticeAction(): Promise<AdminResult<Notice | null>> { return attempt(async () => (await adminNotice()) ?? null); }
+export async function setNoticeAction(on: boolean): Promise<AdminResult<Notice | null>> { return attempt(async () => (await adminSetNotice(on ? `${SITE_URL}/admin/volunteers` : null)) ?? null); }
+/** What went wrong while sending, or null. */
+export async function tryNoticeAction(): Promise<AdminResult<string | null>> { return attempt(adminTryNotice); }
 export async function requestsAction(): Promise<AdminResult<AdminRequest[]>> { return attempt(adminRequests); }
 export async function closeRequestAction(key: string) { return attempt(() => done(adminCloseRequest(key))); }
 export async function messagesAction(): Promise<AdminResult<AdminMessage[]>> { return attempt(adminMessages); }
@@ -65,5 +77,20 @@ export async function setTypicalAction(id: string, unit: string, typical: number
 export async function setActiveAction(id: string, active: boolean) { return attempt(() => done(adminSetActive(id, active), TAGS.lists, TAGS.prices)); }
 export async function govReviewAction(state: string, days: number): Promise<AdminResult<GovReview>> { return attempt(() => adminGovReview(state, days)); }
 export async function govDecideAction(rows: GovKey[], wrong: boolean | null) { return attempt(() => done(adminGovDecide(rows, wrong), TAGS.official)); }
+export async function govCorrectAction(rows: GovFix[]) { return attempt(() => done(adminGovCorrect(rows), TAGS.official)); }
+/** For the daily picture: every product's newest official price in a place with its change in a week, and which of them are waiting for review. */
+export async function postAction(place: string | null): Promise<AdminResult<{ place: string; prices: GovSummary[]; doubted: string[] }>> {
+  return attempt(async () => {
+    // The review refuses anyone who is not an admin. It is empty until its SQL has run.
+    const [review, products, gov] = await Promise.all([
+      adminGovReview("waiting", 15).catch((e: Error) => { if (e.message.includes("NOT_ADMIN")) throw e; return null; }), listProducts(), govPrices(place),
+    ]);
+    const good = new Map(gov?.prices.map((p) => [p.good, p.product_id]));
+    return {
+      place: place ?? "", prices: summarise(gov?.prices ?? [], new Map(products.map((p) => [p.id, p.unit_bn])), gov?.before),
+      doubted: [...new Set(review?.rows.flatMap((r) => (r.place === (place ?? "all") && good.get(r.good)) || []))],
+    };
+  });
+}
 export async function saveOfficialAction(o: OfficialPrice) { return attempt(() => done(adminSaveOfficial(o), TAGS.official)); }
 export async function deleteOfficialAction(o: OfficialPrice) { return attempt(() => done(adminDeleteOfficial(o), TAGS.official)); }

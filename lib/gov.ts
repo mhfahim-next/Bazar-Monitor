@@ -1,10 +1,11 @@
 import "server-only";
-import { cacheLife } from "next/cache";
-import { today } from "./cache";
-import { govBefore, govDays, govLatest } from "./db";
-import { addDays } from "./format";
-import { GOV_DISTRICTS, newestOfEach, readGovDay, readGovRows } from "./gov-prices";
-import type { ChartDay, GovPrices } from "./types";
+import { cacheLife, cacheTag } from "next/cache";
+import { TAGS, today } from "./cache";
+import { govBefore, govDays, govLatest, govPlaces } from "./db";
+import { addDays, dayNumber } from "./format";
+import { GOV_DISTRICTS, GOV_GOODS, comparable, newestOfEach, readGovDay, readGovRows } from "./gov-prices";
+import { COST_GOODS, type Cost, costOf, costSince } from "./household";
+import type { ChartDay, GovKind, GovPrices } from "./types";
 
 /** Where a person can check the same prices. */
 export const GOV_PAGE = "https://moa-services.com/market-directory/market-daily-price-report";
@@ -29,7 +30,23 @@ export async function govPrices(district: string | null): Promise<GovPrices | nu
 
 /** The saved prices of one of the department's goods, oldest first. */
 export const govHistory = async (district: string | null, good: number, days: number): Promise<ChartDay[]> =>
-  showsOfficial ? (await govDays(district ?? NATIONAL, good, days)).flatMap(readGovDay).map((p) => ({ day: p.on_date, low: p.low, high: p.high })) : [];
+  showsOfficial ? (await govDays(district ?? NATIONAL, good, days)).flatMap(readGovDay).map((p) => ({ day: p.on_date, low: p.low, high: p.high, fixed: p.fixed })) : [];
+
+/** A product's official price in every district, for each kind of it. */
+export const govCompare = async (product: string): Promise<GovKind[]> =>
+  showsOfficial && GOV_GOODS[product] ? comparable(await govPlaces(GOV_GOODS[product].map(([good]) => good))) : [];
+
+/** What a family's month of groceries costs, month by month. Null when switched off, or before there are prices of two months. */
+export async function householdCost(district: string | null): Promise<Cost | null> {
+  "use cache";
+  // It takes one question for each good, and a month's middle price hardly moves in a few hours.
+  cacheLife({ stale: 300, revalidate: 10800, expire: 604800 }); cacheTag(TAGS.official);
+  if (!showsOfficial) return null;
+  const day = await today(), days = dayNumber(day) - dayNumber(costSince(day)) + 1;
+  const all = async (place: string) => (await Promise.all(COST_GOODS.map((good) => govDays(place, good, days)))).flat().flatMap(readGovDay);
+  const [here, country] = await Promise.all([district ? all(district) : null, all(NATIONAL)]);
+  return costOf(here, country);
+}
 
 // Asked once an hour at most for each district, however many people visit.
 async function load(district: string | null, day: string): Promise<GovPrices> {

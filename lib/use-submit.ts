@@ -12,13 +12,13 @@ export function useSubmit() {
   const [error, setError] = useState("");
   const [asked, setAsked] = useState(false);
   const [pending, start] = useTransition();
-  const run = (action: () => Promise<{ error?: string }>, done: () => void) => {
+  const run = <R extends { error?: string }>(action: () => Promise<R>, done: (res: R) => void) => {
     setError("");
     start(async () => {
       try {
         await ensureSession(box.current!, () => setAsked(true));
         const res = await action();
-        if (res.error) setError(res.error); else done();
+        if (res.error) setError(res.error); else done(res);
       } catch (e) {
         setError((e as Error).message === "CAPTCHA_FAILED"
           ? "আপনি মানুষ কি না যাচাই করা যায়নি। আবার চেষ্টা করুন। বিজ্ঞাপন ব্লকার চালু থাকলে এই সাইটে বন্ধ রাখুন।"

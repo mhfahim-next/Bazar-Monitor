@@ -15,7 +15,7 @@ import { AdminHeader, Stat, Stats, Waiting } from "./parts";
 import { useData } from "./use-list";
 
 const PERIODS = [[7, "৭ দিন"], [30, "৩০ দিন"], [90, "৯০ দিন"]] as const;
-const PAGES: Record<string, string> = { "/": "হোম (বাজারদর)", "/list": "ফর্দ", "/add": "দাম দিন", "/my": "আমার দাম", "/about": "আমাদের সম্পর্কে", "/contact": "যোগাযোগ" };
+const PAGES: Record<string, string> = { "/": "হোম (বাজারদর)", "/list": "ফর্দ", "/cost": "মাসের খরচ", "/add": "দাম দিন", "/my": "আমার দাম", "/about": "আমাদের সম্পর্কে", "/contact": "যোগাযোগ" };
 
 export function Visitors({ products, districts }: { products: Product[]; districts: District[] }) {
   const [days, setDays] = useState(30);

@@ -12,6 +12,9 @@ export const taka = (n: number) => `৳${num(n, n < 20 ? 1 : 0)}`;
 export const takaRange = (low: number, high: number) =>
   low === high ? taka(low) : `${taka(low)}–${num(high, high < 20 ? 1 : 0)}`;
 
+/** Said beside an official price that the admin corrected. */
+export const FIXED = "সংশোধিত";
+
 /** "2026-12-24" to "২৪ ডিসেম্বর" */
 export const dayLabel = (iso: string) => {
   const [, m, d] = iso.split("-").map(Number);

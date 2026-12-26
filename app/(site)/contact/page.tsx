@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ContactForm } from "@/components/contact-form";
 import { PageHeader } from "@/components/page-header";
 
-export const metadata: Metadata = { title: "যোগাযোগ", description: "ভুল দাম, পরামর্শ বা অন্য যেকোনো কথা বাজার মনিটরকে জানান।" };
+export const metadata: Metadata = { title: "যোগাযোগ", description: "ভুল দাম, পরামর্শ বা অন্য যেকোনো কথা বাজার মনিটরকে জানান।", alternates: { canonical: "/contact" } };
 
 export default function Page() {
   return (

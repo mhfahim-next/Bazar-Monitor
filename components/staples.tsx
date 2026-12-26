@@ -1,6 +1,6 @@
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { dayLabel, dayNumber, num, takaRange } from "@/lib/format";
+import { FIXED, dayLabel, dayNumber, num, takaRange } from "@/lib/format";
 import { today } from "@/lib/cache";
 import { govHistory } from "@/lib/gov";
 import type { GovPrice, Product } from "@/lib/types";
@@ -37,7 +37,7 @@ export async function Staples({ picked, district }: { picked: Staple[]; district
             </div>
             <p className="whitespace-nowrap">
               <span className="text-2xl font-bold tabular-nums">{takaRange(g.low, g.high)}</span>
-              <span className="text-sm text-muted-foreground">/{g.unit_bn}</span>
+              <span className="text-sm text-muted-foreground">/{g.unit_bn}{g.fixed && `, ${FIXED}`}</span>
             </p>
             <div className="mt-auto">
               {days.length > 2 && <Sparkline data={days} />}

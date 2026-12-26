@@ -11,7 +11,7 @@ export type Card = {
 const S = 1080;
 
 // Some browsers draw an SVG without its own width and height as nothing at all.
-async function svgImage(src: string) {
+export async function svgImage(src: string) {
   const svg = (await (await fetch(src)).text()).replace(/<svg /, '<svg width="512" height="512" ');
   const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
   try {

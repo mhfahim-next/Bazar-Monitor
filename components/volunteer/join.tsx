@@ -1,13 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { type Answer, joinAction } from "@/app/volunteer/actions";
+import { useId, useRef, useState } from "react";
+import { type Answer, joinAction, passwordDoneAction } from "@/app/volunteer/actions";
 import { CaptchaBox, ErrorNote } from "@/components/captcha-box";
 import { DistrictCombobox } from "@/components/district-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { signIn, signUp } from "@/lib/account";
+import { changePassword, signIn, signUp } from "@/lib/account";
 import { VOLUNTEER_COOKIE } from "@/lib/config";
 import type { District, Volunteer } from "@/lib/types";
 import { OFFLINE } from "./panel";
@@ -60,12 +60,55 @@ export function Join({ districts, onAnswer }: { districts: District[]; onAnswer:
   );
 }
 
+function PasswordField({ label, hint, isNew, value, onChange }: { label: string; hint: string; isNew: boolean; value: string; onChange: (v: string) => void }) {
+  const [show, setShow] = useState(false);
+  const id = useId();
+  return (
+    <div className={FIELD}>
+      <label htmlFor={id}>{label}</label>
+      <div className="relative">
+        <Input id={id} type={show ? "text" : "password"} autoComplete={isNew ? "new-password" : "current-password"} className="pr-20" value={value} onChange={(e) => onChange(e.target.value)} />
+        <Button type="button" variant="ghost" size="sm" className="absolute top-1.5 right-1.5" aria-pressed={show} onClick={() => setShow(!show)}>{show ? "লুকান" : "দেখুন"}</Button>
+      </div>
+      <span className="text-sm font-normal text-muted-foreground">{hint}</span>
+    </div>
+  );
+}
+
+/** After signing in with a password the admin gave. */
+export function NewPassword({ onAnswer }: { onAnswer: OnAnswer }) {
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (password.length < 8) return setError("পাসওয়ার্ড অন্তত ৮ অক্ষরের দিন।");
+    setBusy(true);
+    const wrong = await changePassword(VOLUNTEER_COOKIE, password);
+    if (wrong) setError(wrong);
+    else {
+      const res = await passwordDoneAction().catch(() => ({ error: OFFLINE }));
+      if (!onAnswer(res)) setError(res.error ?? "");
+    }
+    setBusy(false);
+  };
+  return (
+    <>
+      <div><h1 className="text-2xl font-bold">নিজের পাসওয়ার্ড দিন</h1><p className="text-muted-foreground">আপনি একটা সাময়িক পাসওয়ার্ড দিয়ে ঢুকেছেন। এবার নিজের পছন্দের একটা দিন।</p></div>
+      <form onSubmit={submit} noValidate className={CARD}>
+        <PasswordField label="নতুন পাসওয়ার্ড" isNew value={password} onChange={setPassword} hint="অন্তত ৮ অক্ষর। কোথাও লিখে রাখুন, পরে আবার লাগবে।" />
+        <ErrorNote>{error}</ErrorNote>
+        <Button type="submit" size="lg" disabled={busy}>{busy ? "একটু অপেক্ষা করুন…" : "ঠিক আছে"}</Button>
+      </form>
+    </>
+  );
+}
+
 export function SignIn({ districts, onDone, onAnswer }: { districts: District[]; onDone: () => Promise<boolean>; onAnswer: OnAnswer }) {
   const person = usePerson(districts);
   const [isNew, setIsNew] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [show, setShow] = useState(false);
   const [error, setError] = useState("");
   const [asked, setAsked] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -98,14 +141,8 @@ export function SignIn({ districts, onDone, onAnswer }: { districts: District[];
         </ToggleGroup>
         {isNew && person.fields}
         <label className={FIELD}>ইমেইল<Input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        <div className={FIELD}>
-          <label htmlFor="join-password">পাসওয়ার্ড</label>
-          <div className="relative">
-            <Input id="join-password" type={show ? "text" : "password"} autoComplete={isNew ? "new-password" : "current-password"} className="pr-20" value={password} onChange={(e) => setPassword(e.target.value)} />
-            <Button type="button" variant="ghost" size="sm" className="absolute top-1.5 right-1.5" aria-pressed={show} onClick={() => setShow(!show)}>{show ? "লুকান" : "দেখুন"}</Button>
-          </div>
-          {isNew && <span className="text-sm font-normal text-muted-foreground">অন্তত ৮ অক্ষর। কোথাও লিখে রাখুন, পরে আবার লাগবে।</span>}
-        </div>
+        <PasswordField label="পাসওয়ার্ড" isNew={isNew} value={password} onChange={setPassword}
+          hint={isNew ? "অন্তত ৮ অক্ষর। কোথাও লিখে রাখুন, পরে আবার লাগবে।" : "ভুলে গেলে যিনি লিংক দিয়েছেন তাঁকে জানান। তিনি নতুন একটা পাসওয়ার্ড দেবেন।"} />
         <CaptchaBox box={box} asked={asked} />
         <ErrorNote>{error}</ErrorNote>
         <Button type="submit" size="lg" disabled={busy}>{asked ? "টিকের অপেক্ষায়…" : busy ? "একটু অপেক্ষা করুন…" : isNew ? "অ্যাকাউন্ট খুলুন" : "লগইন"}</Button>

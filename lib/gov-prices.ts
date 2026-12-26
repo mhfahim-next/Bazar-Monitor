@@ -1,6 +1,6 @@
 // The Department of Agricultural Marketing's retail prices: which of its goods are which of our products.
 // Prices are shown as published, under the department's own names and units. Nothing is converted or averaged.
-import type { GovDay, GovPrice, GovSummary, GovTrend } from "./types";
+import type { GovDay, GovKind, GovPrice, GovSummary, GovTrend } from "./types";
 
 /** The department's number for each district, by our id. */
 export const GOV_DISTRICTS: Record<string, number> = {
@@ -155,7 +155,7 @@ type Row = {
   commodity_id: number; unit_retail?: number;
   r_lowestPrice?: string | null; r_highestPrice?: string | null;
   a_r_lowestPrice?: string | null; a_r_howestPrice?: string | null;
-  kept?: boolean;
+  kept?: boolean; fixed?: boolean;
 };
 
 /**
@@ -171,19 +171,31 @@ export function readGovRows(rows: Row[], on_date: string): GovPrice[] {
     const unit = UNITS[r.unit_retail ?? good?.unit ?? 0];
     const low = Number(r.r_lowestPrice ?? r.a_r_lowestPrice), high = Number(r.r_highestPrice ?? r.a_r_howestPrice);
     if (!good || !unit || !(r.kept || believable(good.product_id, low, high))) return [];
-    return [{ good: r.commodity_id, product_id: good.product_id, name: good.name, unit_bn: unit, low, high, on_date }];
+    return [{ good: r.commodity_id, product_id: good.product_id, name: good.name, unit_bn: unit, low, high, on_date, ...(r.fixed && { fixed: true as const }) }];
   });
 }
 
 export const readGovDay = ({ on_date, goods }: GovDay) =>
   readGovRows(goods.map(([commodity_id, unit_retail, low, high, kept]) =>
-    ({ commodity_id, unit_retail, r_lowestPrice: String(low), r_highestPrice: String(high), kept: !!kept })), on_date);
+    ({ commodity_id, unit_retail, r_lowestPrice: String(low), r_highestPrice: String(high), kept: !!kept, fixed: kept === 2 })), on_date);
 
 /** Days newest first. Each good keeps its newest price, in the order of GOV_GOODS. */
 export function newestOfEach(days: GovPrice[][]): GovPrice[] {
   const newest = new Map<number, GovPrice>();
   for (const p of days.flat()) if (!newest.has(p.good)) newest.set(p.good, p);
   return [...newest.values()].sort((a, b) => GOODS.get(a.good)!.order - GOODS.get(b.good)!.order);
+}
+
+const middleOf = (p: { low: number; high: number }) => (p.low + p.high) / 2;
+
+/** The kinds of a product by district. The kind that most districts have comes first, because districts sell different ones. */
+export function comparable(days: (GovDay & { place: string })[]): GovKind[] {
+  const all = days.flatMap((d) => readGovDay(d).map((p) => ({ ...p, place: d.place })));
+  // A district that uses another unit than most cannot be compared with them.
+  return [...Map.groupBy(all, (p) => p.good).values()].map((same) => {
+    const rows = [...Map.groupBy(same, (p) => p.unit_bn).values()].sort((a, b) => b.length - a.length)[0].sort((a, b) => middleOf(a) - middleOf(b));
+    return { good: rows[0].good, name: rows[0].name, unit_bn: rows[0].unit_bn, rows };
+  }).sort((a, b) => b.rows.length - a.rows.length || GOODS.get(a.good)!.order - GOODS.get(b.good)!.order);
 }
 
 /** One line per product for the list: from the cheapest kind to the dearest, in the usual unit where there is one. */
@@ -195,7 +207,7 @@ export function summarise(prices: GovPrice[], usual: Map<string, string>, before
     const same = all.filter((p) => p.unit_bn === unit_bn);
     return {
       product_id, unit_bn, low: Math.min(...same.map((p) => p.low)), high: Math.max(...same.map((p) => p.high)),
-      on_date: same.map((p) => p.on_date).sort()[0], trend: trendOf(same, old),
+      on_date: same.map((p) => p.on_date).sort()[0], trend: trendOf(same, old), ...(same.some((p) => p.fixed) && { fixed: true as const }),
     };
   });
 }

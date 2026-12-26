@@ -44,7 +44,35 @@ export function groupSuspects(rows: GovSuspect[]): GovCase[] {
 
 export const LIKELY = 80, UNSURE = 50;
 export const adviceOf = (chance: number) =>
-  chance >= LIKELY ? "ভুল ধরে বাদ দিতে পারেন" : chance >= UNSURE ? "নিশ্চিত না, উৎসে মিলিয়ে দেখুন" : "রেখে দিতে পারেন, সংখ্যা দুটো শুধু উল্টো লেখা";
+  chance >= LIKELY ? "ভুল ধরে ঠিক করতে বা বাদ দিতে পারেন" : chance >= UNSURE ? "নিশ্চিত না, উৎসে মিলিয়ে দেখুন" : "রেখে দিতে পারেন, সংখ্যা দুটো শুধু উল্টো লেখা";
+
+/** The different prices that were published in one case, commonest first. Each can be put right on its own. */
+export function publishedIn(rows: GovSuspect[]) {
+  const all = [...Map.groupBy(rows, (r) => `${r.low} ${r.high}`).values()];
+  return all.map((same) => ({ key: `${same[0].low} ${same[0].high}`, low: same[0].low, high: same[0].high, rows: same, fixed: same[0].fixed ?? null }))
+    .sort((a, b) => b.rows.length - a.rows.length);
+}
+
+/** What the right price may have been, to pick from: the slip of the pen undone, then what was usual. Never filled in by itself. */
+export function fixesFor(s: GovSuspect): { label: string; low: number; high: number }[] {
+  const usual = s.country ?? s.here, found: { label: string; low: number; high: number }[] = [];
+  const add = (label: string, low: number, high: number) => {
+    if (low > 0 && low <= high && !(low === s.low && high === s.high) && !found.some((f) => f.low === low && f.high === high)) found.push({ label, low, high });
+  };
+  const low = usual && undone(s.low, usual[0]), high = usual && undone(s.high, usual[1]);
+  if (low && high) add("অঙ্কের ভুল ধরলে", low, high);
+  if (swapped(s)) add("উল্টে দিলে", s.high, s.low);
+  if (s.here) add("আগে-পরের দাম", ...s.here);
+  if (s.country) add("জেলাগুলোর মাঝামাঝি", ...s.country);
+  return found;
+}
+
+/** The number itself when it is close to the usual one, or what it was before a digit too many or too few. */
+function undone(is: number, was: number) {
+  const digits = String(is), half = digits.slice(0, digits.length / 2);
+  const twice = digits.length % 2 === 0 && half + half === digits ? [Number(half)] : [];
+  return [is, ...twice, is / 10, is / 100, is * 10].find((x) => about(x / was, 1));
+}
 
 const about = (x: number, times: number) => x >= times * 0.7 && x <= times * 1.4;
 

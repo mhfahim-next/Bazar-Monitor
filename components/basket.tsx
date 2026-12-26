@@ -6,7 +6,7 @@ import { useCallback, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { num, takaRange } from "@/lib/format";
+import { FIXED, num, takaRange } from "@/lib/format";
 import { type ListItem, type ListRow, MAX_ITEMS, type PriceBook, encodeList, listRows, listTotal, priceKey } from "@/lib/shopping-list";
 import { type BasketItem, useBasket, useFavourites } from "@/lib/stored";
 import type { Product } from "@/lib/types";
@@ -166,7 +166,7 @@ function Row({ row: { item, product: p, price }, done, onChange, onRemove }: {
 const costOf = ({ item, price }: ListRow) => price ? takaRange(price.low * item.qty, price.high * item.qty) : "–";
 
 const RowPrice = ({ price, unit }: { price: ListRow["price"]; unit: string }) => price
-  ? <Source official={price.official} className="text-sm text-muted-foreground"><span>{takaRange(price.low, price.high)}/{unit}{price.country && ", সারা দেশের"}</span></Source>
+  ? <Source official={price.official} className="text-sm text-muted-foreground"><span>{takaRange(price.low, price.high)}/{unit}{price.country && ", সারা দেশের"}{price.fixed && `, ${FIXED}`}</span></Source>
   : <p className="text-sm text-muted-foreground">দাম জানা নেই</p>;
 
 /** On a phone it stays just above the menu, on a computer beside the list. */

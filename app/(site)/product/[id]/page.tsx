@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Change } from "@/components/change";
-import { DistrictBars } from "@/components/district-bars";
+import { DistrictCompare } from "@/components/district-compare";
 import { DistrictSelect } from "@/components/district-select";
 import { HistoryChart } from "@/components/history-chart";
 import { KeepButtons } from "@/components/keep-buttons";
@@ -18,8 +18,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { today } from "@/lib/cache";
 import { currentDistrict, districtPrices, historyRanges, kindPrices, listDistricts, listProducts, marketPrices, officialLatest, priceHistory, priceOverview, recentReports } from "@/lib/db";
-import { change, dateLabel, dayLabel, num, taka, takaRange } from "@/lib/format";
-import { GOV_PAGE, govHistory, govPrices } from "@/lib/gov";
+import { FIXED, change, dateLabel, dayLabel, num, taka, takaRange } from "@/lib/format";
+import { GOV_PAGE, govCompare, govHistory, govPrices } from "@/lib/gov";
 import { GOV_GOODS } from "@/lib/gov-prices";
 import { RANGES } from "@/lib/history";
 import { ENOUGH, priceIn } from "@/lib/units";
@@ -38,11 +38,25 @@ export async function generateMetadata({ params, searchParams }: PageProps<"/pro
   if (!p) return {};
   const district = await currentDistrict(query.district);
   const unit = p.units.find((u) => u === query.unit) ?? p.unit_bn;
-  const now = priceIn(await priceOverview(district?.id ?? null), id, unit)?.median;
-  const title = now ? `${district?.name_bn ?? "সারা দেশ"}, ${p.name_bn}: ${taka(now)} প্রতি ${unit}` : `${p.name_bn}: কোন জেলায় কত দাম`;
-  const description = `${p.name_bn} প্রতি ${unit} কত, জেলা ধরে দাম আর দামের ইতিহাস।`;
-  // Setting openGraph here drops the picture from app/opengraph-image.png, so it is named again.
-  return { title, description, openGraph: { title, description, images: "/opengraph-image.png" } };
+  const [buyers, gov] = await Promise.all([priceOverview(district?.id ?? null), govPrices(district?.id ?? null)]);
+  const now = priceIn(buyers, id, unit)?.median;
+  const kinds = gov?.prices.filter((g) => g.product_id === id) ?? [];
+  const official = kinds.find((g) => g.unit_bn === unit) ?? kinds[0];
+  const where = district?.name_bn ?? "সারা দেশ";
+  const description = [
+    `${p.name_bn} (${p.name_en}), ${where}:`,
+    now && `ক্রেতাদের দেওয়া দাম ${taka(now)} প্রতি ${unit}।`,
+    official && `সরকারি খুচরা দাম ${takaRange(official.low, official.high)} প্রতি ${official.unit_bn}, ${dateLabel(official.on_date)}${official.fixed ? `, ${FIXED}` : ""}।`,
+    "কোন জেলায় কত, আর আগে কত ছিল দেখুন।",
+  ].filter(Boolean).join(" ");
+  const shared = now ? `${where}, ${p.name_bn}: ${taka(now)} প্রতি ${unit}` : official ? `${where}, ${p.name_bn}: ${takaRange(official.low, official.high)} প্রতি ${official.unit_bn}` : `${p.name_bn}: কোন জেলায় কত দাম`;
+  return {
+    title: `${p.name_bn}: আজকের দাম, ${where}`, description,
+    // One address for each district, whatever else is chosen on the page. A district without any price yet says nothing of its own.
+    alternates: { canonical: `/product/${id}${district && (now || official) ? `?district=${district.id}` : ""}` },
+    // Setting openGraph here drops the picture from app/opengraph-image.png, so it is named again.
+    openGraph: { title: shared, description, images: "/opengraph-image.png" },
+  };
 }
 
 export default function Page(props: PageProps<"/product/[id]">) {
@@ -70,7 +84,7 @@ async function ProductView({ params, searchParams }: PageProps<"/product/[id]">)
   const govRows = gov?.prices.filter((g) => g.product_id === id) ?? [];
   // The kind whose history is shown: the one picked, else the first with a price now (in the same unit if there is one), else the usual one.
   const kind = (GOV_GOODS[id] ?? []).find(([n]) => String(n) === query.gov)?.[0] ?? (govRows.find((g) => g.unit_bn === unit) ?? govRows[0])?.good ?? GOV_GOODS[id]?.[0][0];
-  const govDays = gov && kind ? await govHistory(place, kind, days) : [];
+  const [govDays, places] = await Promise.all([gov && kind ? govHistory(place, kind, days) : [], govCompare(id)]);
   const now = priceIn(overview, id, unit);
   const here = (u: string, d: number = days, g = query.gov ? kind : undefined) =>
     `/product/${id}?district=${place ?? "all"}&days=${d}&unit=${u}${g ? `&gov=${g}` : ""}`;
@@ -161,7 +175,7 @@ async function ProductView({ params, searchParams }: PageProps<"/product/[id]">)
               <>
                 <Amount unit={shown.unit_bn}>{takaRange(shown.low, shown.high)}</Amount>
                 <p className="text-muted-foreground">
-                  {govRows.length > 1 ? "" : `${shown.name}। `}কৃষি বিপণন অধিদপ্তরের খুচরা দাম, {dateLabel(shown.on_date)}।
+                  {govRows.length > 1 ? "" : `${shown.name}। `}কৃষি বিপণন অধিদপ্তরের খুচরা দাম, {dateLabel(shown.on_date)}।{shown.fixed && " অধিদপ্তরের লেখায় ভুল ছিল মনে হওয়ায় আমরা দামটা সংশোধন করেছি।"}
                 </p>
                 {govRows.length > 1 && (
                   <ul className="-mx-2 grid" aria-label="ধরন বেছে নিন">
@@ -169,7 +183,7 @@ async function ProductView({ params, searchParams }: PageProps<"/product/[id]">)
                       <li key={g.good}>
                         <QuickLink scroll={false} aria-current={g === shown || undefined} href={here(unit, days, g.good)}
                           className="flex items-baseline justify-between gap-3 rounded-lg px-2 py-1.5 hover:bg-muted aria-[current]:bg-muted aria-[current]:font-semibold">
-                          <span className="min-w-0 wrap-anywhere">{g.name}{g.on_date !== shown.on_date && <span className="text-sm font-normal text-muted-foreground"> {dayLabel(g.on_date)}</span>}</span>
+                          <span className="min-w-0 wrap-anywhere">{g.name}{g.on_date !== shown.on_date && <span className="text-sm font-normal text-muted-foreground"> {dayLabel(g.on_date)}</span>}{g.fixed && <span className="text-sm font-normal text-muted-foreground"> {FIXED}</span>}</span>
                           <span className="whitespace-nowrap tabular-nums">{takaRange(g.low, g.high)}<span className="text-sm font-normal text-muted-foreground">/{g.unit_bn}</span></span>
                         </QuickLink>
                       </li>
@@ -213,11 +227,11 @@ async function ProductView({ params, searchParams }: PageProps<"/product/[id]">)
         )}
       </Panel>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[1.6fr_1fr]">
-        <Panel title="কোন জেলায় কত" hint="গত ৩০ দিনের মাঝামাঝি দাম। জেলায় চাপ দিলে তার ইতিহাস দেখা যাবে।">
-          <DistrictBars rows={byDistrict} districts={districts} product={id} unit={unit} current={place} />
-        </Panel>
-        <div className="grid min-w-0 gap-5">
+      <Panel title="কোন জেলায় কত">
+        <DistrictCompare buyers={byDistrict} official={places} districts={districts} product={id} unit={unit} good={query.gov ? kind : undefined} current={place} />
+      </Panel>
+
+      <div className={cn("grid items-start gap-5", district && "lg:grid-cols-2")}>
         {district && (
           <Panel title={`${district.name_bn}: কোন বাজারে কত`} hint="গত ৩০ দিনের মাঝামাঝি দাম, কম দাম আগে।">
             {markets.length ? (
@@ -235,7 +249,6 @@ async function ProductView({ params, searchParams }: PageProps<"/product/[id]">)
         <Panel title="সবশেষ দেওয়া দাম">
           <RecentList rows={recent} product={product} districts={districts} today={day} />
         </Panel>
-        </div>
       </div>
     </div>
   );

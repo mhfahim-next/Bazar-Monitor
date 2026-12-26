@@ -6,15 +6,20 @@ import { marketsAction, submitPriceAction } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { type Badge, badgesOf } from "@/lib/badges";
+import type { Deal } from "@/lib/deal";
 import { addDays, parseNumber, taka } from "@/lib/format";
 import { rememberDistrict } from "@/lib/place";
 import { warmSession } from "@/lib/session";
+import { useSeenBadges } from "@/lib/stored";
 import type { District, Kind, Overview, Product } from "@/lib/types";
 import { amountsFor, entryUnits, priceIn } from "@/lib/units";
 import { useLeave } from "@/lib/use-leave";
 import { useSubmit } from "@/lib/use-submit";
+import { NewBadges } from "./badges";
 import { CaptchaBox, ErrorNote } from "./captcha-box";
 import { CategoryFilter, categoriesOf } from "./category-filter";
+import { DealCard } from "./deal-card";
 import { DistrictCombobox } from "./district-select";
 import { ProductIcon } from "./product-icon";
 import { RequestProduct } from "./request-product";
@@ -23,6 +28,7 @@ import { cn } from "@/lib/utils";
 import { QuickLink } from "@/components/quick-link";
 
 const DONT_KNOW = "?";
+type Saved = { name: string; unit: string; paid: number; deal?: Deal; badges: Badge[] };
 
 export function PriceForm({ products, kinds, districts, prices, today, initialProduct, initialUnit, initialKind, initialDistrict }: {
   products: Product[]; kinds: Kind[]; districts: District[]; prices: Overview[]; today: string;
@@ -40,14 +46,15 @@ export function PriceForm({ products, kinds, districts, prices, today, initialPr
   const [district, setDistrict] = useState(initialDistrict ?? "");
   const [day, setDay] = useState(today);
   const [market, setMarket] = useState("");
-  const [saved, setSaved] = useState("");
+  const [saved, setSaved] = useState<Saved | null>(null);
+  const [seen, setSeen] = useSeenBadges();
   const [markets, setMarkets] = useState<string[]>([]);
   const { box, error, setError, asked, pending, run } = useSubmit();
   const totalRef = useRef<HTMLInputElement>(null);
   const kindRef = useRef<HTMLSelectElement>(null);
   // A page that was left stays in the document, so fixed ids could name a field of that one.
   const id = useId();
-  useLeave(() => setSaved(""));
+  useLeave(() => setSaved(null));
 
   // Offering known names keeps one market from being written five ways.
   useEffect(() => {
@@ -70,7 +77,7 @@ export function PriceForm({ products, kinds, districts, prices, today, initialPr
 
   const choose = (next: string | null) => {
     setProductId(next); setUnitLabel(null); setKind(""); setQuery(""); setAmount(1); setCustom(""); setTotal(""); setError("");
-    if (next) { warmSession(); setSaved(""); setTimeout(() => (kindRef.current ?? totalRef.current)?.focus()); }
+    if (next) { warmSession(); setSaved(null); setTimeout(() => (kindRef.current ?? totalRef.current)?.focus()); }
   };
 
   const submit = (e: React.FormEvent) => {
@@ -82,10 +89,12 @@ export function PriceForm({ products, kinds, districts, prices, today, initialPr
     if (!district) return setError("কোন জেলায় কিনেছেন বেছে নিন।");
     run(
       () => submitPriceAction({ product: product.id, kind: choices.find((k) => String(k.id) === kind)?.id ?? null, unit: sold.unit, district, quantity, total: paid, boughtOn: day, market }),
-      () => {
+      ({ deal, work }) => {
         rememberDistrict(district);
         choose(null);
-        setSaved(`${product.name_bn}, প্রতি ${sold.unit} ${taka(paid / quantity)}`);
+        const have = work ? badgesOf(work) : [];
+        setSaved({ name: product.name_bn, unit: sold.unit, paid: paid / quantity, deal, badges: have.filter((b) => !seen?.includes(b.id)) });
+        if (work) setSeen(() => have.map((b) => b.id));
         window.scrollTo({ top: 0 });
       },
     );
@@ -98,13 +107,12 @@ export function PriceForm({ products, kinds, districts, prices, today, initialPr
   return (
     <form className={cn("grid gap-6", product && "rounded-2xl bg-card p-5 shadow-xs border sm:p-7")} onSubmit={submit} noValidate>
       {saved && (
-        <div className="flex gap-3 rounded-2xl bg-secondary p-4 text-secondary-foreground" role="status">
-          <CircleCheckIcon className="mt-0.5 size-6 shrink-0" aria-hidden />
-          <div>
-            <p className="text-lg font-bold">জমা হয়েছে: {saved}</p>
-            <p>আর কিছু কিনেছেন? নিচ থেকে বেছে নিন। জেলা আর তারিখ আগেরটাই থাকবে।</p>
-            <QuickLink href="/my" className="mt-1 inline-block py-1 font-semibold underline underline-offset-4">আমার দেওয়া দাম দেখুন</QuickLink>
-          </div>
+        <div className="grid gap-3" role="status">
+          {saved.deal ? <DealCard name={saved.name} deal={saved.deal} /> : (
+            <p className="flex gap-3 rounded-2xl bg-secondary p-4 text-lg font-bold text-secondary-foreground"><CircleCheckIcon className="mt-0.5 size-6 shrink-0" aria-hidden />জমা হয়েছে: {saved.name}, প্রতি {saved.unit} {taka(saved.paid)}</p>
+          )}
+          <NewBadges badges={saved.badges} />
+          <p>আর কিছু কিনেছেন? নিচ থেকে বেছে নিন। জেলা আর তারিখ আগেরটাই থাকবে। <QuickLink href="/my" className="font-semibold underline underline-offset-4">আমার মাসের খরচ দেখুন</QuickLink></p>
         </div>
       )}
 

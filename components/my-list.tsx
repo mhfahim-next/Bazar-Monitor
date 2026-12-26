@@ -2,13 +2,16 @@
 
 import { PlusIcon, TagIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { deleteReportAction, myReportsAction } from "@/app/actions";
+import { deleteReportAction, myPricesAction } from "@/app/actions";
+import type { MyWork } from "@/lib/badges";
 import { num, relativeDay, taka } from "@/lib/format";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { District, MyReport, Product } from "@/lib/types";
 import { useLeave } from "@/lib/use-leave";
+import { Badges } from "./badges";
+import { MySpending } from "./my-spending";
 import { ProductIcon } from "./product-icon";
 import { placeOf } from "./recent-list";
 import { QuickLink } from "@/components/quick-link";
@@ -16,12 +19,13 @@ import { QuickLink } from "@/components/quick-link";
 /** `known`: this device has given prices before. Without that there is nothing to wait for, so the empty page shows at once. */
 export function MyList({ products, districts, today, known }: { products: Product[]; districts: District[]; today: string; known: boolean }) {
   const [rows, setRows] = useState<MyReport[] | null>(known ? null : []);
+  const [work, setWork] = useState<MyWork>();
   const [failed, setFailed] = useState(false);
   const [asking, setAsking] = useState<MyReport | null>(null);
   useLeave(() => setAsking(null));
   useEffect(() => {
     let live = true;
-    myReportsAction().then((r) => live && setRows(r), () => live && setFailed(true));
+    myPricesAction().then((r) => { if (live) { setRows(r.rows); setWork(r.work); } }, () => live && setFailed(true));
     return () => { live = false; };
   }, []);
 
@@ -32,7 +36,7 @@ export function MyList({ products, districts, today, known }: { products: Produc
       <div className="grid justify-items-center gap-2 rounded-2xl bg-card px-6 py-12 text-center shadow-xs border">
         <span className="mb-2 grid size-16 place-items-center rounded-full bg-secondary text-primary"><TagIcon className="size-8" aria-hidden /></span>
         <p className="text-xl font-semibold">এখনো কোনো দাম দেননি</p>
-        <p className="max-w-[40ch] text-muted-foreground">আজ যা কিনেছেন তার দামটা লিখুন। আপনার জেলার অন্যরা বাজারে যাওয়ার আগেই জানতে পারবেন।</p>
+        <p className="max-w-[40ch] text-muted-foreground">আজ যা কিনেছেন তার দামটা লিখুন। অন্যদের চেয়ে কম পড়ল না বেশি তখনই দেখবেন, আর মাসের বাজার খরচের হিসাবও এখানে জমবে।</p>
         <QuickLink href="/add" className={buttonVariants({ size: "lg", className: "mt-3" })}><PlusIcon aria-hidden />প্রথম দামটা দিন</QuickLink>
       </div>
     );
@@ -45,19 +49,21 @@ export function MyList({ products, districts, today, known }: { products: Produc
     try {
       await deleteReportAction(id);
       setRows((all) => all!.filter((r) => r.id !== id));
+      // The badges may have changed with it.
+      myPricesAction().then((r) => setWork(r.work), () => {});
     } catch { setFailed(true); }
   };
   return (
     <>
-      <dl className="mb-6 grid grid-cols-3 gap-2.5 sm:gap-4">
-        <Stat label="দাম দিয়েছেন">{num(rows.length)}টি</Stat>
-        <Stat label="আলাদা পণ্য">{num(new Set(rows.map((r) => r.product_id)).size)}টি</Stat>
-        <Stat label="সবশেষ">{relativeDay(days[0][0], today)}</Stat>
-      </dl>
+      <div className="mb-8 grid gap-4">
+        <MySpending rows={rows} products={products} />
+        {work && <Badges work={work} />}
+      </div>
+      <h2 className="mb-3 text-xl font-bold">যেসব দাম দিয়েছেন</h2>
       <div className="grid gap-6">
         {days.map(([day, reports]) => (
           <section key={day} aria-label={relativeDay(day, today)}>
-            <h2 className="mb-2 px-1 font-semibold text-muted-foreground">{relativeDay(day, today)}</h2>
+            <h3 className="mb-2 px-1 font-semibold text-muted-foreground">{relativeDay(day, today)}</h3>
             <ul className="divide-y overflow-hidden rounded-2xl bg-card shadow-xs border">
               {reports.map((r) => {
                 const p = products.find((x) => x.id === r.product_id);
@@ -101,14 +107,7 @@ export function MyList({ products, districts, today, known }: { products: Produc
 
 export const MyListLoading = () => (
   <div role="status" aria-label="তালিকা আনা হচ্ছে" className="grid gap-6">
-    <div className="grid grid-cols-3 gap-2.5 sm:gap-4">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-20 rounded-2xl" />)}</div>
+    <Skeleton className="h-72 rounded-2xl" />
     <Skeleton className="h-56 rounded-2xl" />
-  </div>
-);
-
-const Stat = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  <div className="flex flex-col-reverse justify-end rounded-2xl bg-card p-3.5 shadow-xs border sm:p-4">
-    <dt className="text-sm text-muted-foreground">{label}</dt>
-    <dd className="text-xl leading-tight font-bold sm:text-2xl">{children}</dd>
   </div>
 );

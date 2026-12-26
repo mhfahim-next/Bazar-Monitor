@@ -6,7 +6,7 @@ import { Source } from "./source-dot";
 import { QuickLink } from "@/components/quick-link";
 
 const GROUPS = [
-  { title: "দাম", links: [["/", "আজকের বাজারদর"], ["/list", "বাজারের ফর্দ"], ["/add", "দাম দিন"], ["/my", "আমার দেওয়া দাম"]] },
+  { title: "দাম", links: [["/", "আজকের বাজারদর"], ["/cost", "মাসের বাজার খরচ"], ["/list", "বাজারের ফর্দ"], ["/add", "দাম দিন"], ["/my", "আমার দেওয়া দাম"]] },
   { title: "সাইট", links: [["/about", "আমাদের সম্পর্কে"], ["/contact", "যোগাযোগ"], ["/contact", "ভুল দাম জানান"]] },
 ];
 

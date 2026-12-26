@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
+import type { Own } from "./household";
 import type { ListItem } from "./shopping-list";
 
 // Lists kept on this device only: favourites and the shopping list. No account, nothing sent anywhere.
@@ -39,3 +40,7 @@ export const useFavourites = () => useStored<string>("bazar-favourites");
 /** `done`: already bought. */
 export type BasketItem = ListItem & { done?: boolean };
 export const useBasket = () => useStored<BasketItem>("bazar-list");
+/** The badges this person has been told about. */
+export const useSeenBadges = () => useStored<string>("bazar-badges");
+/** The amounts a person changed on the page of the monthly bill. */
+export const useHousehold = () => useStored<Own>("bazar-household");

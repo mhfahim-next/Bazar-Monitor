@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { addDays, dateLabel, dayNumber, num, taka, takaRange } from "@/lib/format";
+import { FIXED, addDays, dateLabel, dayNumber, num, taka, takaRange } from "@/lib/format";
 import type { ChartDay, HistoryDay } from "@/lib/types";
 import { Source } from "./source-dot";
 
@@ -31,7 +31,7 @@ function merge(buyers: HistoryDay[], official: ChartDay[]) {
   return [...rows.values()].sort((a, b) => a.t - b.t);
 }
 
-function niceTicks(lo: number, hi: number) {
+export function niceTicks(lo: number, hi: number) {
   const raw = (hi - lo || hi * 0.2 || 1) / 4;
   const mag = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw)!;
@@ -106,7 +106,7 @@ export function HistoryChart({ buyers = [], official = [], unit }: { buyers?: Hi
                 <TableRow key={t}>
                   <TableCell className="pl-0">{dayOf(t)}</TableCell>
                   {buyers.length > 0 && <TableCell className="text-right">{b ? <>{taka(b.median)} <span className="text-sm text-muted-foreground">{num(b.reports)}টি দাম</span></> : "–"}</TableCell>}
-                  {official.length > 0 && <TableCell className="pr-0 text-right">{o ? takaRange(o.low, o.high) : "–"}</TableCell>}
+                  {official.length > 0 && <TableCell className="pr-0 text-right">{o ? <>{takaRange(o.low, o.high)}{o.fixed && <span className="text-sm text-muted-foreground"> {FIXED}</span>}</> : "–"}</TableCell>}
                 </TableRow>
               ))}
             </TableBody>

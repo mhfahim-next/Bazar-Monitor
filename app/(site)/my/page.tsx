@@ -9,13 +9,13 @@ import { today } from "@/lib/cache";
 import { hasDevice, listDistricts, listProducts } from "@/lib/db";
 
 
-export const metadata: Metadata = { title: "আমার দেওয়া দাম" };
+export const metadata: Metadata = { title: "আমার দেওয়া দাম", robots: { index: false } };
 
 export default function Page() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader title="আমার দেওয়া দাম" action={<QuickLink href="/add" className={buttonVariants({ className: "max-sm:hidden" })}><PlusIcon aria-hidden />দাম দিন</QuickLink>}>
-        এই ডিভাইস থেকে যেগুলো দিয়েছেন। ভুল হলে মুছে আবার দিন।
+        মাসে বাজারে কত খরচ হলো, আর এই ডিভাইস থেকে যেসব দাম দিয়েছেন।
       </PageHeader>
       <Suspense fallback={<MyListLoading />}><Mine /></Suspense>
     </div>

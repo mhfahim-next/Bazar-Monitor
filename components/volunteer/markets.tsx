@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { num, relativeDay } from "@/lib/format";
 import type { District, Volunteer, VolunteerMarket } from "@/lib/types";
+import { Board } from "./board";
 import { OFFLINE } from "./panel";
 
 export function Markets({ me, districts, today, onOpen, onAnswer }: {
@@ -70,6 +71,8 @@ export function Markets({ me, districts, today, onOpen, onAnswer }: {
         </ul>
       </section>
 
+      {me.markets.length > 0 && <Board me={me} districts={districts} />}
+
       <form onSubmit={add} noValidate className="grid gap-4 rounded-2xl border bg-card p-5 shadow-xs">
         <h2 className="text-lg font-bold">{me.markets.length ? "আরেকটা বাজার নিন" : "বাজার নিন"}</h2>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -84,10 +87,13 @@ export function Markets({ me, districts, today, onOpen, onAnswer }: {
       <section className="rounded-2xl border bg-card p-5 shadow-xs">
         <h2 className="mb-2 text-lg font-bold">দাম লেখার নিয়ম</h2>
         <ul className="grid list-disc gap-1.5 pl-5 text-muted-foreground marker:text-primary">
-          <li>সেদিন বাজারে যে দামে বিক্রি হচ্ছে, সেটাই লিখুন।</li>
-          <li>যেটা জানেন না, সেটার ঘর খালি রাখুন। আন্দাজে লিখবেন না।</li>
+          <li>সেদিন ওই বাজারে খুচরা যে দামে বিক্রি হচ্ছে, সেটাই লিখুন। পাইকারি বা সুপারশপের দাম নয়।</li>
+          <li>দোকানি যা চান সেটা নয়, দরদামের পর যে দামে মানুষ কিনছেন সেটা লিখুন।</li>
+          <li>দুই-তিনটা দোকানে দাম আলাদা হলে মাঝামাঝি দামটা দিন, মাঝারি মানের জিনিসের।</li>
+          <li>কেজি, পিস, হালি না লিটার, সেটা মিলিয়ে নিন।</li>
+          <li>যেটা দেখেননি, সেটার ঘর খালি রাখুন। আন্দাজে লিখবেন না। দিনে ১০-১৫টা দামই যথেষ্ট।</li>
           <li>ভুল হলে একই পাতায় দাম বদলে আবার জমা দিন।</li>
-          <li>দাম, তারিখ আর বাজারের নাম সবাই দেখবে। আপনার নাম বা নম্বর দেখানো হবে না।</li>
+          <li>দাম, তারিখ আর বাজারের নাম সবাই দেখবে। আপনার নাম বা নম্বর সাইটে দেখানো হবে না।</li>
         </ul>
       </section>
 
